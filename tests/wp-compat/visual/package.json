@@ -1,0 +1,8 @@
+{
+  "name": "abra-wp-compat-visual",
+  "private": true,
+  "type": "module",
+  "description": "Cross-WordPress-version visual regression for the Abra theme",
+  "scripts": { "test": "node visual.mjs --versions 7.1.5,7.2" },
+  "dependencies": { "pixelmatch": "^6.0.0", "pngjs": "^7.0.0" }
+}
