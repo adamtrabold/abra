@@ -9,47 +9,11 @@
 set -euo pipefail
 
 WP_VERSION="${1:-latest}"
-THEME_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 WORKDIR="${WORKDIR:-$(mktemp -d)}"
 PORT="${PORT:-8099}"
-WP="$WORKDIR/wordpress"
-WPCLI=(php "$WORKDIR/wp-cli.phar" --allow-root --path="$WP")
 
-echo "== Installing WordPress $WP_VERSION in $WORKDIR"
-mkdir -p "$WORKDIR"
-curl -fsSL -o "$WORKDIR/wp-cli.phar" https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
-curl -fsSL -o "$WORKDIR/sqlite.zip" https://downloads.wordpress.org/plugin/sqlite-database-integration.zip
-
-case "$WP_VERSION" in
-	latest)  URL="https://wordpress.org/latest.zip" ;;
-	nightly) URL="https://wordpress.org/nightly-builds/wordpress-latest.zip" ;;
-	*)       URL="https://downloads.wordpress.org/release/wordpress-${WP_VERSION}.zip" ;;
-esac
-curl -fsSL -o "$WORKDIR/wp.zip" "$URL"
-unzip -q "$WORKDIR/wp.zip" -d "$WORKDIR"
-unzip -q "$WORKDIR/sqlite.zip" -d "$WP/wp-content/plugins/"
-
-cp "$WP/wp-content/plugins/sqlite-database-integration/db.copy" "$WP/wp-content/db.php"
-sed -i "s#{SQLITE_IMPLEMENTATION_FOLDER_PATH}#$WP/wp-content/plugins/sqlite-database-integration#; s#{SQLITE_PLUGIN}#sqlite-database-integration/load.php#" "$WP/wp-content/db.php"
-
-cat > "$WP/wp-config.php" <<'PHP'
-<?php
-define('DB_NAME', 'wp'); define('DB_USER', ''); define('DB_PASSWORD', ''); define('DB_HOST', '');
-define('DB_CHARSET', 'utf8'); define('DB_COLLATE', '');
-$table_prefix = 'wp_';
-define('WP_DEBUG', true); define('WP_DEBUG_DISPLAY', true); define('WP_DEBUG_LOG', false);
-define('FS_METHOD', 'direct');
-if (!defined('ABSPATH')) define('ABSPATH', __DIR__ . '/');
-require_once ABSPATH . 'wp-settings.php';
-PHP
-
-# Copy (not symlink) so the child-theme generator's sibling-folder logic behaves as on a real site.
-mkdir -p "$WP/wp-content/themes/abra"
-tar -C "$THEME_DIR" --exclude=.git --exclude=node_modules --exclude=tests -cf - . | tar -C "$WP/wp-content/themes/abra" -xf -
-
-"${WPCLI[@]}" core install --url="http://localhost:$PORT" --title=Test \
-	--admin_user=admin --admin_password=admin --admin_email=admin@example.com --skip-email >/dev/null
-"${WPCLI[@]}" theme activate abra
+wpc_install "$WP_VERSION" "$WORKDIR" "$PORT"
 
 echo "== Theme checks (wp eval-file)"
 "${WPCLI[@]}" eval-file "$THEME_DIR/tests/wp-compat/check.php"
