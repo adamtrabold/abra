@@ -86,7 +86,7 @@ add_action('admin_post_abra_create_child', function (): void {
 // ─────────────────────────────────────────────────────────────────────────────
 // GENERATOR
 // ─────────────────────────────────────────────────────────────────────────────
-function abra_generate_child(string $slug, string $name): true|WP_Error
+function abra_generate_child(string $slug, string $name): bool|WP_Error
 {
 	$parent_dir = get_template_directory();
 	$child_dir  = dirname($parent_dir) . '/' . $slug;

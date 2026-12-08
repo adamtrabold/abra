@@ -30,8 +30,10 @@ abra_check('Theme is a block theme', wp_is_block_theme());
 
 // ── 2. theme.json parses and zero-design defaults hold ───────────────────────
 $settings = wp_get_global_settings();
-// Core keeps its default arrays in the merged data; the default* flags are what
-// stop them reaching the editor and the generated CSS.
+// Core keeps its default arrays in the merged data. NOTE: the default* flags only
+// hide default presets in the editor UI; the front-end CSS still emits their custom
+// properties and utility classes (confirmed by audit). These checks assert the flags
+// are set, not that the CSS output is clean.
 abra_check('Default palette disabled', ($settings['color']['defaultPalette'] ?? null) === false);
 abra_check('Default font sizes disabled', ($settings['typography']['defaultFontSizes'] ?? null) === false);
 abra_check('Default shadow presets disabled', ($settings['shadow']['defaultPresets'] ?? null) === false);
