@@ -180,9 +180,7 @@ const POST_BLOCKS = String.raw`(() => {
 })()`;
 
 // Abra failures that are known and owned outside the files this test guards. Keep this list empty when possible.
-const KNOWN = {
-	'GS element: link colour': 'assets/css/global.css (and editor.css) set a:not([class]) { color: currentColor } at specificity 0,1,1, which beats the 0,1,0 Global Styles link rule; links without a class ignore the Link colour. Fix in global.css with :where(a:not([class])).',
-};
+const KNOWN = {};
 
 const getPath = (o, p) => p.reduce((a, k) => (a == null ? a : a[k]), o);
 const match = (actual, exp) => (exp instanceof RegExp ? exp.test(actual || '') : actual === exp);
