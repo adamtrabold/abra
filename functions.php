@@ -9,8 +9,8 @@ require_once get_template_directory() . '/lib/setup.php';
 // 1. THEME SETUP
 // Block themes require explicit opt-in for wide/full alignment and responsive
 // embeds — these are not on by default. Editor styles won't load at all without
-// add_editor_style(); block themes skip the classic style queue. blocks.css is
-// added to the editor too, so the canvas matches the front end.
+// add_editor_style(); block themes skip the classic style queue. (blocks.css
+// reaches the editor through section 2, not add_editor_style(): see there.)
 //
 // Abra deliberately does NOT call add_theme_support('wp-block-styles'). That
 // opt-in is what loads core's decorative "theme" stylesheets (quote and
@@ -23,9 +23,6 @@ add_action('after_setup_theme', function (): void {
 	add_theme_support('align-wide');
 	add_theme_support('responsive-embeds');
 	add_editor_style('assets/css/editor.css');
-	if (file_exists(get_template_directory() . '/assets/css/blocks.css')) {
-		add_editor_style('assets/css/blocks.css');
-	}
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -63,6 +60,20 @@ add_action('wp_enqueue_scripts', function (): void {
 		}
 	}
 }, 9);
+
+// The editor gets blocks.css the same way it gets core's block CSS: as a
+// block asset (enqueue_block_assets), which loads inside the editor canvas
+// before the editor styles and Global Styles. add_editor_style() would put it
+// after Global Styles (and, in WordPress 6.x, prefix it with
+// .editor-styles-wrapper), so a Global Styles edit could show on the front
+// end but not in the editor. The front end is handled above.
+add_action('enqueue_block_assets', function (): void {
+	$path = '/assets/css/blocks.css';
+	if (!is_admin() || !file_exists(get_template_directory() . $path)) {
+		return;
+	}
+	wp_enqueue_style('abra-blocks', get_template_directory_uri() . $path, ['wp-block-library'], wp_get_theme()->get('Version'));
+});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 3. PER-BLOCK CSS LOADING

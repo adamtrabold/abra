@@ -26,7 +26,7 @@
  *   margin-block-end: 0 on figure, blockquote and p), the reset's value is
  *   written out instead, because "revert" would undo the reset too.
  * - Rules that make a block work (navigation submenus, accordion and details
- *   toggles, cover overlay, gallery grid, screen-reader text, search and
+ *   toggles, gallery grid, screen-reader text, search and
  *   comment-form layout, scrolling wide tables) are left alone on purpose.
  *   DESIGN.md lists them.
  *
@@ -132,11 +132,148 @@
 }
 
 /* core/cover: wp-includes/blocks/cover/style.css
-   Only the padding. The overlay, its colour and the white text that keeps
-   content readable on it are how the block works (see DESIGN.md). */
+   Everything, like every other block: what the browser does with Cover's
+   markup when no CSS is defined. The overlay <span> is an empty inline
+   element (so it doesn't show), the background image is an ordinary image
+   in the flow, and the content follows it in the normal text colour.
+   Settings chosen in the editor still apply (minimum height, overlay
+   colour and opacity, focal point, content position classes): they come
+   from inline styles and classes WordPress writes on the block, but the
+   overlay only becomes visible again once it is positioned. DESIGN.md has
+   a copy-paste snippet that restores the overlay. */
 .wp-block-cover,
 .wp-block-cover-image {
+	align-items: revert;
+	background-position: revert;
+	display: revert;
+	justify-content: revert;
+	min-height: revert;
+	overflow: revert;
 	padding: revert;
+	position: revert;
+}
+
+.wp-block-cover.alignleft,
+.wp-block-cover.alignright,
+.wp-block-cover-image.alignleft,
+.wp-block-cover-image.alignright {
+	max-width: revert;
+	width: revert;
+}
+
+.wp-block-cover.aligncenter,
+.wp-block-cover.alignleft,
+.wp-block-cover.alignright,
+.wp-block-cover-image.aligncenter,
+.wp-block-cover-image.alignleft,
+.wp-block-cover-image.alignright {
+	display: revert;
+}
+
+/* The default black overlay (when no overlay colour is chosen). */
+.wp-block-cover.has-background-dim:not([class*=-background-color]),
+.wp-block-cover .has-background-dim:not([class*=-background-color]),
+.wp-block-cover-image.has-background-dim:not([class*=-background-color]),
+.wp-block-cover-image .has-background-dim:not([class*=-background-color]) {
+	background-color: revert;
+}
+
+.wp-block-cover .has-background-dim.has-background-gradient,
+.wp-block-cover-image .has-background-dim.has-background-gradient {
+	background-color: revert;
+}
+
+/* Older markup: the overlay was a ::before on the block itself. */
+.wp-block-cover.has-background-dim::before,
+.wp-block-cover-image.has-background-dim::before {
+	background-color: revert;
+	content: revert;
+}
+
+/* The overlay layer: positioned over the block, 50% opacity by default.
+   (The opacity you choose in the editor uses more specific classes and
+   still applies.) */
+.wp-block-cover.has-background-dim:not(.has-background-gradient)::before,
+.wp-block-cover .wp-block-cover__background,
+.wp-block-cover .wp-block-cover__gradient-background,
+.wp-block-cover-image.has-background-dim:not(.has-background-gradient)::before,
+.wp-block-cover-image .wp-block-cover__background,
+.wp-block-cover-image .wp-block-cover__gradient-background {
+	bottom: revert;
+	left: revert;
+	opacity: revert;
+	position: revert;
+	right: revert;
+	top: revert;
+}
+
+/* The content: above the overlay, full width, inheriting the white text. */
+.wp-block-cover .wp-block-cover__inner-container,
+.wp-block-cover-image .wp-block-cover__inner-container {
+	color: revert;
+	position: revert;
+	width: revert;
+}
+
+/* The background image or video: stretched behind everything.
+   max-width keeps the reset's value (global.css: img max-width: 100%). */
+.wp-block-cover .wp-block-cover__image-background,
+.wp-block-cover video.wp-block-cover__video-background,
+.wp-block-cover-image .wp-block-cover__image-background,
+.wp-block-cover-image video.wp-block-cover__video-background {
+	border: revert;
+	bottom: revert;
+	box-shadow: revert;
+	height: revert;
+	left: revert;
+	margin: revert;
+	max-height: revert;
+	max-width: 100%;
+	object-fit: revert;
+	outline: revert;
+	padding: revert;
+	position: revert;
+	right: revert;
+	top: revert;
+	width: revert;
+}
+
+.wp-block-cover .wp-block-cover__embed-background,
+.wp-block-cover-image .wp-block-cover__embed-background {
+	border: revert;
+	bottom: revert;
+	box-shadow: revert;
+	height: revert;
+	left: revert;
+	margin: revert;
+	max-height: revert;
+	max-width: revert;
+	outline: revert;
+	padding: revert;
+	pointer-events: revert;
+	position: revert;
+	right: revert;
+	top: revert;
+	width: revert;
+}
+
+/* White text on the default black overlay (black with the "light" option),
+   and headings/paragraphs inheriting it. */
+:where(.wp-block-cover:not(.has-text-color)),
+:where(.wp-block-cover-image:not(.has-text-color)),
+:where(.wp-block-cover.is-light:not(.has-text-color)),
+:where(.wp-block-cover-image.is-light:not(.has-text-color)) {
+	color: revert;
+}
+
+:root :where(.wp-block-cover p:not(.has-text-color)),
+:root :where(.wp-block-cover h1:not(.has-text-color)),
+:root :where(.wp-block-cover h2:not(.has-text-color)),
+:root :where(.wp-block-cover h3:not(.has-text-color)),
+:root :where(.wp-block-cover h4:not(.has-text-color)),
+:root :where(.wp-block-cover h5:not(.has-text-color)),
+:root :where(.wp-block-cover h6:not(.has-text-color)) {
+	color: revert;
 }
 
 /* core/file: wp-includes/blocks/file/style.css */
@@ -263,7 +400,11 @@
    Only colours, underlines and padding inside dropdowns. The menu list
    reset, submenu toggle button and show/hide rules make it work. Submenu
    colours: functions.php section 6. */
-.wp-block-navigation .wp-block-navigation-item__content.wp-block-navigation-item__content {
+/* Menu links take the browser's link colour, unless a text colour was
+   chosen on the Navigation block, its submenus or overlay, or a block
+   around it (a has-text-color class): then core's "inherit" is left alone
+   so that colour reaches the links. */
+.wp-block-navigation .wp-block-navigation-item__content.wp-block-navigation-item__content:not(.has-text-color *) {
 	color: revert;
 }
 
@@ -472,11 +613,14 @@
 	display: revert;
 }
 
-.wp-block-social-links .wp-block-social-link.wp-social-link .wp-block-social-link-anchor,
-.wp-block-social-links .wp-block-social-link.wp-social-link .wp-block-social-link-anchor svg,
-.wp-block-social-links .wp-block-social-link.wp-social-link .wp-block-social-link-anchor:active,
-.wp-block-social-links .wp-block-social-link.wp-social-link .wp-block-social-link-anchor:hover,
-.wp-block-social-links .wp-block-social-link.wp-social-link .wp-block-social-link-anchor:visited {
+/* Icons take the browser's link colour, unless an icon colour was chosen
+   (has-icon-color): then core's "currentColor" is left alone so the
+   chosen colour reaches the icon. */
+.wp-block-social-links:not(.has-icon-color) .wp-block-social-link.wp-social-link .wp-block-social-link-anchor,
+.wp-block-social-links:not(.has-icon-color) .wp-block-social-link.wp-social-link .wp-block-social-link-anchor svg,
+.wp-block-social-links:not(.has-icon-color) .wp-block-social-link.wp-social-link .wp-block-social-link-anchor:active,
+.wp-block-social-links:not(.has-icon-color) .wp-block-social-link.wp-social-link .wp-block-social-link-anchor:hover,
+.wp-block-social-links:not(.has-icon-color) .wp-block-social-link.wp-social-link .wp-block-social-link-anchor:visited {
 	color: revert;
 }
 

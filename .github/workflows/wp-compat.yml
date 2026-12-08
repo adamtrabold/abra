@@ -83,3 +83,37 @@ jobs:
             ${{ runner.temp }}/neutrality/neutrality.md
             ${{ runner.temp }}/neutrality/neutrality.json
             ${{ runner.temp }}/neutrality/7.2/
+
+  edits:
+    needs: lint
+    runs-on: ubuntu-latest
+    name: Admin edits show (WP 7.2)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, mbstring, xml, zip, gd
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tests/wp-compat/visual/package-lock.json
+      - name: Install Node dependencies and Chromium
+        working-directory: tests/wp-compat/visual
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      # Global Styles, block, template and template-part edits must show on the front end and in the editor.
+      # About 35 seconds once WordPress is downloaded.
+      - name: Admin edits test
+        working-directory: tests/wp-compat/visual
+        run: node edits.mjs --versions 7.2 --out "${{ runner.temp }}/edits"
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: edits-report
+          path: |
+            ${{ runner.temp }}/edits/edits.md
+            ${{ runner.temp }}/edits/edits.json

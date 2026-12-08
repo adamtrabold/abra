@@ -140,6 +140,10 @@ abra_check(
 	str_contains($abra_inline, '.wp-block-navigation:not(.has-background) .wp-block-navigation__submenu-container')
 		&& str_contains($abra_inline, '.wp-block-navigation:not(.has-text-color) .wp-block-navigation__submenu-container')
 );
+abra_check(
+	'blocks.css is not an editor style (it loads as a block asset, before Global Styles; edits.mjs checks the result)',
+	!array_filter((array) get_editor_stylesheets(), fn ($s): bool => str_contains((string) $s, 'blocks.css'))
+);
 
 // ── 6. Child theme generator ─────────────────────────────────────────────────
 abra_check('abra_generate_child() exists', function_exists('abra_generate_child'));
