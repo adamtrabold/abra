@@ -450,7 +450,7 @@ function abra_copy_site_editor_data(string $from, string $to): array|WP_Error
 		// Same post name core gives a theme's Global Styles post
 		// (WP_Theme_JSON_Resolver::get_user_data_from_wp_global_styles()
 		// uses 'wp-global-styles-' . urlencode($stylesheet)).
-		$slug      = $is_styles ? 'wp-global-styles-' . urlencode($to) : $post->post_name;
+		$slug      = $is_styles ? 'wp-global-styles-' . urlencode($to) : $post->post_name; // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.urlencode_urlencode -- Must match core's slug exactly.
 
 		$existing = $is_styles
 			? $by_theme('wp_global_styles', $to, ['numberposts' => 1, 'fields' => 'ids'])

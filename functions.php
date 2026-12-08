@@ -87,7 +87,7 @@ add_filter('block_editor_settings_all', function (array $settings): array {
 		$file = get_template_directory() . $path;
 		if (is_readable($file)) {
 			$styles[] = [
-				'css'            => (string) file_get_contents($file),
+				'css'            => (string) file_get_contents($file), // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local theme file; the editor needs the CSS text inline.
 				'baseURL'        => get_template_directory_uri() . $path,
 				'__unstableType' => 'theme',
 				'isGlobalStyles' => false,

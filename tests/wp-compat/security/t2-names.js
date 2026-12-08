@@ -20,6 +20,9 @@ const sel = process.argv[3] ? process.argv[3].split(',') : null;
   for (const [id, name] of cases) {
     if (sel && !sel.includes(id)) continue;
     L.reset();
+    // The dashboard's create-child notice stays hidden while the first-run setup notice is due (the setup page has
+    // its own child step), so the child handler is reached the way a user reaches it: after setup.
+    if (MODE === 'child') L.wp('option', 'update', 'abra_setup_complete', '1');
     fs_marker();
     const before = new Set(L.themeDirs());
     let nonce, r;

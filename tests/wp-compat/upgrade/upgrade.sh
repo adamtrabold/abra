@@ -8,6 +8,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"; SITE="$HERE/../site.sh"; B=http://localho
 export WPC_PLAYWRIGHT="$HERE/../playwright.cjs"   # node -e snippets: require(process.env.WPC_PLAYWRIGHT)
 W=(php "$WD/wp-cli.phar" --allow-root --path="$WD/wordpress")
 "$SITE" start "$FROM" "$PORT" "$WD" | sed -n 1p
+"${W[@]}" option update abra_setup_complete 1 >/dev/null                   # the dashboard child notice is hidden while setup is due
 node "$HERE/admin.js" "$B" create-child "Upgrade Proj"                      # real admin_post flow; child becomes active
 "${W[@]}" eval-file "$HERE/customise.php"                                    # user template, header part, global styles via REST
 "${W[@]}" post create --post_type=page --post_title="Designer Page" --post_name=designer-page --post_status=publish \

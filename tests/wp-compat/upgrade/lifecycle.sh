@@ -75,6 +75,7 @@ o=$(node "$HERE/setup_flow.js" "$B" setup '{"child":"!!!","pages":false,"ds":fal
 grep -q 'ITEM false ✗ Child theme not created: Enter a project name with at least one letter or number' <<<"$o" && res PASS "G3 unusable name '!!!': clear error notice" || res BUG "G3 $o"
 o=$(node "$HERE/setup_flow.js" "$B" setup '{"child":"Abra","pages":false,"ds":false}')
 grep -q 'ITEM false ✗ Child theme not created: “abra” is the folder of the theme you are using now' <<<"$o" && res PASS "G4 name 'Abra' (parent): clear error notice" || res BUG "G4 $o"
+ev 'update_option("abra_setup_complete", true);' >/dev/null   # the dashboard child notice is hidden while setup is due
 o=$(node "$HERE/setup_flow.js" "$B" create-child "Lifecycle Child")
 [ "$(ev 'echo get_stylesheet();')" = "abra" ] && grep -q 'NOTICE The child theme was not created' <<<"$o" && grep -q 'already exists' <<<"$o" && res PASS "G5 dashboard create-child collision: error notice, no wp_die, theme unchanged" || res BUG "G5 $o"
 
@@ -100,6 +101,6 @@ o=$(node -e '
 const { chromium } = require(process.env.WPC_PLAYWRIGHT); (async () => { const [base]=process.argv.slice(1); const b=await chromium.launch(); const p=await b.newPage();
  await p.goto(base+"/wp-login.php"); await p.fill("#user_login","admin"); await p.fill("#user_pass","admin"); await Promise.all([p.waitForNavigation(),p.click("#wp-submit")]);
  await p.goto(base+"/wp-admin/index.php"); console.log(/Set up your project/.test(await p.content()), !!(await p.$("#abra-child-notice"))); await b.close(); })();' "$B" 2>&1 | grep -v TUNNEL)
-[ "$o" = "true true" ] && res PASS "H4 dashboard shows the setup prompt and child-theme notice again" || res BUG "H4 dashboard prompts: $o"
+[ "$o" = "true false" ] && res PASS "H4 dashboard shows the setup prompt again (and not the child notice: setup has its own child step)" || res BUG "H4 dashboard prompts: $o"
 ev 'update_option("abra_setup_complete",true); delete_transient("abra_setup_needed");' >/dev/null
 grep -ci 'PHP \(Notice\|Warning\|Deprecated\|Fatal\)' "$WD/server.log" | xargs -I{} printf '     php-notices-in-server.log=%s\n' {}; true
