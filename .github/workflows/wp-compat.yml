@@ -1,0 +1,46 @@
+name: WordPress compatibility
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Weekly, so a new WordPress release or nightly breaking the theme is caught
+    # even when nobody has touched the repo.
+    - cron: '17 6 * * 1'
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+      - name: PHP syntax
+        run: find . -name '*.php' -not -path './node_modules/*' -print0 | xargs -0 -n1 php -l >/dev/null
+      - name: JSON validity
+        run: python3 -c "import json; json.load(open('theme.json'))"
+
+  wp-compat:
+    needs: lint
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { wp: '7.2',     php: '8.3', experimental: false }
+          - { wp: '7.2',     php: '8.0', experimental: false } # theme's minimum PHP
+          - { wp: 'latest',  php: '8.3', experimental: false }
+          - { wp: 'nightly', php: '8.3', experimental: true }  # early warning, never blocks
+    name: WP ${{ matrix.wp }} / PHP ${{ matrix.php }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_sqlite, mbstring, xml, zip, gd
+      - name: Install WordPress, activate Abra, run checks
+        run: tests/wp-compat/run.sh "${{ matrix.wp }}"
