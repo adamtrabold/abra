@@ -742,11 +742,11 @@ When this child was created, Abra's templates and template parts were copied int
 
 ## Undoing Abra's defaults from this child
 
-Abra's `DESIGN.md` lists everything Abra neutralises. Its "How to undo" column describes editing Abra itself; from this child, do it here instead:
+Abra's `DESIGN.md` lists everything Abra neutralises. Its "How to undo, from a child theme" column says which of these to use:
 
 - **theme.json settings** (editor controls and presets switched off): set the key in this `theme.json`, for example `"settings": { "typography": { "dropCap": true } }`. Per-block settings go under `settings.blocks["core/{block}"]`.
 - **theme.json styles** that Abra blanks (the button look, Pullquote's font size): give them your own values in `styles`, for example `styles.elements.button.color.background`. An empty entry (`"button": {}`) does not bring WordPress's look back, because Abra's empty values still apply.
-- **WordPress's decorative block stylesheets** (quote borders, table borders and so on): add a section to `functions.php`:
+- **WordPress's decorative block stylesheets** (quote and pullquote borders, code borders, grey captions, the search button border and so on; not table borders, which WordPress 7.2 keeps in the Table block's own CSS): add a section to `functions.php`. Where Abra's `blocks.css` uses the same selector (Separator's border, Pullquote's bottom margin), Abra's rule still wins; restore those in this child's `blocks.css`:
 
   ```php
   add_action('after_setup_theme', function (): void {

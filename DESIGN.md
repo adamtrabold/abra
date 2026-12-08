@@ -64,7 +64,7 @@ add_filter('abra_removed_block_styles', function (array $styles): array {
 
 ### What Abra keeps on purpose
 
-These WordPress rules stay because blocks need them to work or to lay out. Each one is an entry, with its reason, in `tests/wp-compat/visual/neutrality-allowlist.json`, and the neutrality test fails if anything else from WordPress styles the page.
+These WordPress rules stay because blocks need them to work or to lay out. Each one except the Icon width is an entry, with its reason, in `tests/wp-compat/visual/neutrality-allowlist.json`, and the neutrality test fails if anything else from WordPress styles the page.
 
 - **The layout system**: flex, grid and constrained layouts (display, wrapping, alignment, content width, centring, gaps), the per-block layout choices made in the editor (`.wp-container-*`), and the margin reset on flex children (so the gap is the only space between them).
 - **Gaps**: Columns' 2em default gap and Gallery's gap (Abra has no block-gap support, so core uses each block's own default).
@@ -88,6 +88,21 @@ These WordPress rules stay because blocks need them to work or to lay out. Each 
 - **Saved in content**: Cover's content position (`is-position-*`) and overlay opacity (`has-background-dim-*`) chosen in the editor, which only show once the Cover's overlay is restored (see below), and core's CSS for a block style variation class (`is-style-*`) already saved in content.
 
 To neutralise one of these too, add a rule for it to `blocks.css` (the child's, if there is one) and remove its entry from the allowlist.
+
+### Not switch-off-able in WordPress
+
+These editor features have no theme.json or PHP switch, so they stay:
+
+- **Fit text** (Paragraph and Heading › Typography)
+- **Add note**, **Copy styles / Paste styles** (block options menu)
+- **Additional CSS** (Advanced panel, and Site Editor › Styles)
+- Image's own **Aspect ratio, Width, Height** (they are part of the Image block, not design-tool settings)
+- Cover's own **Minimum height**
+- Navigation's **Color** panel (it shows as an empty "Color" heading while the palette is empty)
+- The **States** menu (hover, focus…) on block panels in Site Editor › Styles
+- The CSS custom properties and `has-*` classes of WordPress's default presets (see the table)
+
+One related feature does have a switch, which Abra leaves on: the Font Library's **Add fonts** button (Site Editor › Styles › Typography). Switch it off with `settings.typography.fontLibrary: false`.
 
 ### Values Abra does set
 

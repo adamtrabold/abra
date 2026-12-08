@@ -6,8 +6,8 @@ FSE compliance and design system audit. Being thorough is expected — reading W
 
 ## Read first
 
-1. Active `theme.json` — the source of truth for registered color slugs, font-size slugs, spacing scale, and `--wp--custom--*` variables. Every audit check below is validated against this file.
-2. `DESIGN.md` — architecture decisions and rationale that inform what "correct" looks like for this theme.
+1. Active `theme.json` — the source of truth for registered color slugs, font-size slugs, spacing scale, and `--wp--custom--*` variables. With a child theme active, read both: the child's is merged over Abra's. Every audit check below is validated against these. Abra itself defines no palette, font sizes, spacing sizes or `settings.custom`.
+2. `DESIGN.md` — architecture decisions and rationale that inform what "correct" looks like for this theme (Abra's, and the child's if one is active). Abra's lists what it neutralises, what it keeps on purpose and the values it sets: don't flag those as findings.
 
 ---
 
@@ -33,13 +33,13 @@ Inspect every file in `templates/`. Each template that renders post content must
 Inspect all block markup in `patterns/`, `templates/`, and `parts/`. Check:
 
 - **Colors:** Must use `var:preset|color|{slug}` syntax, not hex values (`#rrggbb`), `rgb()`, or named colors. Confirm the slug exists in the active theme.json.
-- **Font sizes:** Must use the `"fontSize":"{slug}"` block attribute with a slug from theme.json, not hardcoded `px`, `em`, or `rem` values in block attributes.
+- **Font sizes:** Must use a preset with a slug from theme.json: `var:preset|font-size|{slug}` (or the editor's own `"fontSize":"{slug}"` attribute, the same preset), not hardcoded `px`, `em`, or `rem` values in block attributes.
 
 **Flag:** Any hardcoded color or font-size value in block markup. Flag unknown slugs (present in markup but absent from theme.json) separately — those are also broken.
 
 ### 3. CSS — duplication of theme.json-generated vars
 
-Inspect `assets/css/global.css` and `assets/css/blocks.css`. WordPress generates CSS custom properties from theme.json at runtime:
+Inspect the active theme's `assets/css/global.css` and `assets/css/blocks.css` (the child's, if a child is active; Abra's own files only hold the reset and its neutral block baseline). WordPress generates CSS custom properties from theme.json at runtime:
 
 - `--wp--preset--color--{slug}` from `settings.color.palette`
 - `--wp--preset--font-size--{slug}` from `settings.typography.fontSizes`
@@ -58,10 +58,11 @@ All patterns should be registered via PHP comment headers in `patterns/*.php` fi
 
 ### 5. Custom blocks — registration hygiene
 
-Inspect `blocks/*/block.json`. Each block directory should have a `block.json` and a `render.php` (for ACF blocks). Registration is handled by the glob in `functions.php` §9 — `register_block_type(dirname($block_json))` runs for every match.
+Inspect `blocks/*/block.json` (Abra ships no `blocks/` folder, so this is normally the child's). Each block directory should have a `block.json` and a `render.php` (for ACF blocks). In a child theme, registration is handled by the loop in the child's `functions.php` §2 — `register_block_type(dirname($block_json))` runs for every match when ACF PRO is active. Without a child, a block in Abra's `blocks/` must be registered once, in its own section of Abra's `functions.php`.
 
 **Flag:**
-- Any `register_block_type()` call outside of `functions.php` §9 (manual per-block registration causes duplicate notices)
+- In a child theme, any `register_block_type()` call for a `blocks/` block outside of the child's `functions.php` §2 (a second registration causes duplicate notices)
+- Any block registered twice, or not at all
 - Any block directory missing `block.json`
 - Any block directory whose `block.json` lacks `apiVersion: 3`
 

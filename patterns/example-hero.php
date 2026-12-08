@@ -11,15 +11,15 @@
 <!-- wp:group {"align":"full","layout":{"type":"constrained"}} -->
 <div class="wp-block-group alignfull">
 	<!-- wp:heading {"level":1} -->
-	<h1 class="wp-block-heading">Your Heading Here</h1>
+	<h1 class="wp-block-heading"><?php echo esc_html__( 'Your Heading Here', 'abra' ); ?></h1>
 	<!-- /wp:heading -->
 	<!-- wp:paragraph -->
-	<p>Your supporting text here.</p>
+	<p><?php echo esc_html__( 'Your supporting text here.', 'abra' ); ?></p>
 	<!-- /wp:paragraph -->
 	<!-- wp:buttons -->
 	<div class="wp-block-buttons">
 		<!-- wp:button -->
-		<div class="wp-block-button"><a class="wp-block-button__link wp-element-button">Call to Action</a></div>
+		<div class="wp-block-button"><a class="wp-block-button__link wp-element-button"><?php echo esc_html__( 'Call to Action', 'abra' ); ?></a></div>
 		<!-- /wp:button -->
 	</div>
 	<!-- /wp:buttons -->
