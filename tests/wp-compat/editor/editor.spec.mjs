@@ -330,7 +330,7 @@ const flat = (tabs) => Object.values(tabs).flatMap((t) => [...t.heads, ...t.labe
 				const edOnlyVisual = edVsUA.filter((d) => !frVsUA.some((f) => f.sel === d.sel && f.prop === d.prop));
 				const box = edVsFront.filter((d) => /margin|padding|lineHeight/.test(d.prop));
 				const vis = edVsFront.filter((d) => !/margin|padding|lineHeight|display/.test(d.prop));
-				const fmt = (a) => [...new Set(a.slice(0, 12).map((d) => `${d.sel}.${d.prop}: editor=${d.editor} ${d.front !== undefined ? 'front=' + d.front : 'ua=' + d.ua}`))].join(' ; ');
+				const fmt = (a) => [...new Set(a.slice(0, 12).map((d) => `${d.sel}.${d.prop}: editor=${d.editor ?? '-'} ${d.front !== undefined && d.editor !== undefined ? 'front=' + d.front : d.front !== undefined ? 'front=' + d.front + ' ua=' + d.ua : 'ua=' + d.ua}`))].join(' ; ');
 				check('H.margins', `Editor canvas spacing (margin/padding/line-height) matches front end (${box.length} diffs over ${SEL.length - missing.length} selectors)`, box.length === 0, fmt(box));
 				check('H.visual', `Editor canvas visual styles (font/colour/border/shadow/decoration) match the front end (${vis.length} diffs)`, vis.length === 0, fmt(vis));
 				check('H.ua-editor', `Editor-only visual styling that differs from browser default but not in front end: none (${edOnlyVisual.length})`, edOnlyVisual.length === 0, fmt(edOnlyVisual));
@@ -368,7 +368,8 @@ const flat = (tabs) => Object.values(tabs).flatMap((t) => [...t.heads, ...t.labe
 				check('E.delete', 'Round-trip post deleted', del.status === 200, `status=${del.status}`, 'infra');
 			}
 			const s = since(m);
-			check('E.roundtrip', 'New post: add blocks -> publish -> front end renders them (200, no PHP notices) -> delete', ok && monClean(s), `${detail} mon=${monDetail(s)}`);
+			check('E.roundtrip', 'New post: add blocks -> publish -> front end renders them (200, no PHP notices) -> delete', ok, detail);
+			check('E.mon', 'New post editor session: no console errors / failed requests (the post editor also loads the single template)', monClean(s), monDetail(s));
 		}
 
 		// ======================================================= F. header template-part round trip

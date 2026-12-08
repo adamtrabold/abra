@@ -293,7 +293,7 @@ $col = static fn(string $t, string $w = ''): string =>
 	'<!-- wp:column' . ($w ? " {\"width\":\"$w\"}" : '') . " -->\n<div class=\"wp-block-column\"" . ($w ? " style=\"flex-basis:$w\"" : '') . ">" . $P($t) . "</div>\n<!-- /wp:column -->";
 $blocks[] = "<!-- wp:columns -->\n<div class=\"wp-block-columns\">" . $col('Column one') . $col('Column two') . $col('Column three') . "</div>\n<!-- /wp:columns -->";
 $blocks[] = "<!-- wp:columns -->\n<div class=\"wp-block-columns\">" . $col('Wide column', '66.66%') . $col('Narrow column', '33.33%') . "</div>\n<!-- /wp:columns -->";
-$blocks[] = $grp($padding, $P('Group: default (constrained) layout.'));
+$blocks[] = $grp("{" . $padding . "}", $P('Group: default (constrained) layout.'));
 $blocks[] = "<!-- wp:group {\"layout\":{\"type\":\"flex\",\"flexWrap\":\"nowrap\"},$padding} -->\n<div class=\"wp-block-group\" style=\"$pad_css\">" . $P('Row item A') . $P('Row item B') . $P('Row item C') . "</div>\n<!-- /wp:group -->";
 $blocks[] = "<!-- wp:group {\"layout\":{\"type\":\"flex\",\"orientation\":\"vertical\"},$padding} -->\n<div class=\"wp-block-group\" style=\"$pad_css\">" . $P('Stack item A') . $P('Stack item B') . "</div>\n<!-- /wp:group -->";
 $blocks[] = "<!-- wp:group {\"layout\":{\"type\":\"grid\",\"columnCount\":3},$padding} -->\n<div class=\"wp-block-group\" style=\"$pad_css\">" . $P('Grid 1') . $P('Grid 2') . $P('Grid 3') . $P('Grid 4') . $P('Grid 5') . $P('Grid 6') . "</div>\n<!-- /wp:group -->";

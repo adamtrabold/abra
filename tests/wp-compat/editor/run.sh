@@ -23,13 +23,14 @@ SCR="$W/scratch-theme"; rm -rf "$SCR"; mkdir -p "$SCR"; tar -C "$REPO" --exclude
 sed -i '/"textShadow": false,/d; /"defaultTextShadowPresets": false,/d' "$SCR/theme.json"
 
 if [[ -n "${REUSE:-}" ]]; then  # REUSE=1: keep the sites from a previous run, just restart the servers
-	for d in s72:$P s71:$((P+1)) s72-noopt:$((P+2)) f72:$((P+3)) f71:$((P+4)); do workers "$W/${d%:*}" "${d#*:}"; done
+	for d in s72:$P s71:$((P+1)) s72-noopt:$((P+2)); do workers "$W/${d%:*}" "${d#*:}"; done
 else
 "$COMPAT/site.sh" start 7.2 "$P" "$W/s72" | tail -1;            workers "$W/s72" "$P"
 "$COMPAT/site.sh" start 7.1 $((P+1)) "$W/s71" | tail -1;        workers "$W/s71" $((P+1))
 "$SCR/tests/wp-compat/site.sh" start 7.2 $((P+2)) "$W/s72-noopt" | tail -1; workers "$W/s72-noopt" $((P+2))
-fresh 7.2 "$W/f72" $((P+3)); fresh 7.1 "$W/f71" $((P+4))
 fi
+# the fresh installs are consumed by the setup test, so they are always rebuilt
+fresh 7.2 "$W/f72" $((P+3)); fresh 7.1 "$W/f71" $((P+4))
 
 rc=0
 node "$HERE/editor.spec.mjs" --base "http://localhost:$P"       --fresh "http://localhost:$((P+3))" --label 7.2       --out "$W/out/results-7.2.json"       --shots "$W/out/shots" || rc=1
