@@ -33,6 +33,9 @@ jobs:
         include:
           - { wp: '7.2',     php: '8.3', experimental: false }
           - { wp: '7.2',     php: '8.0', experimental: false } # theme's minimum PHP
+          - { wp: '7.2',     php: '8.5', experimental: false } # newest PHP
+          - { wp: '7.2',     php: '8.4', experimental: false }
+          - { wp: '7.1.5',   php: '8.3', experimental: false } # previous release
           - { wp: 'latest',  php: '8.3', experimental: false }
           - { wp: 'nightly', php: '8.3', experimental: true }  # early warning, never blocks
     name: WP ${{ matrix.wp }} / PHP ${{ matrix.php }}
