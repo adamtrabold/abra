@@ -46,7 +46,7 @@ const sel = process.argv[3] ? process.argv[3].split(',') : null;
       row.nfiles = files.split(' ').length - 1;
       const tj = L.spawnSync('php', ['-r', `json_decode(file_get_contents("${dir}/theme.json"), false, 512, JSON_THROW_ON_ERROR); echo "ok";`], { encoding: 'utf8' });
       row.checks.push('theme.json:' + (tj.stdout || 'FAIL'));
-      const lint = L.sh(`cd '${dir.replace(/'/g, "'\\''")}' && for f in functions.php patterns/*.php; do php -l "$f" 2>&1 | grep -v '^No syntax' ; done`);
+      const lint = L.sh(`cd '${dir.replace(/'/g, "'\\''")}' && find . -name '*.php' -print0 | xargs -0 -r -n1 php -l 2>&1 | grep -v '^No syntax'`);
       row.checks.push('lint:' + (lint || 'ok'));
       const hdr = L.wpEval(`$t=wp_get_theme(${JSON.stringify(d)}); echo json_encode(['exists'=>$t->exists(),'name'=>$t->get('Name'),'parent'=>$t->parent()?$t->parent()->get_stylesheet():null,'tmpl'=>$t->get_template(),'ver'=>$t->get('Version'),'errors'=>$t->errors()?$t->errors()->get_error_messages():null]);`);
       row.checks.push('hdr:' + hdr.replace(/"name":"((?:[^"\\]|\\.)*)"/, (m, n) => '"name":"' + n.slice(0, 40) + '"'));

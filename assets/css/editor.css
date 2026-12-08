@@ -1,55 +1,90 @@
 /*
  * editor.css
- * Styles applied inside the block editor only.
- * Mirrors the reset in global.css (and the margin/line-height WordPress emits
- * for the front end) so the editor canvas matches the front end.
- * Core scopes these rules under .editor-styles-wrapper inside the iframe.
+ * Editor-only differences. global.css (the reset) and blocks.css also load
+ * in the editor (functions.php section 2), so nothing from them is repeated
+ * here: change those files, not this one, to change the site.
+ *
+ * Only add a rule here when the editor draws a block with different markup
+ * from the front end and the browser's defaults therefore differ. Each rule
+ * gives the editor what the browser shows on the front end, at the same or
+ * lower specificity than core's rule, so theme.json, Global Styles, block
+ * settings and a child theme's CSS still win in the editor as they do on
+ * the front end.
  */
 
-*,
-*::before,
-*::after {
-	box-sizing: border-box;
+/* =========================================
+   LINKS THAT AREN'T LINKS IN THE EDITOR
+   On the front end these are <a href> elements, so the browser draws them
+   in its link colour (LinkText) and underlined. In the editor they are not:
+   a Button's text is an editable field (a <div>), a Navigation link is an
+   <a> without href, and a Social Icon is a <button>. Without these rules
+   they would be black and not underlined in the editor only. The colour is
+   the browser's own link colour keyword (LinkText).
+   (A Button with no URL is not a link on the front end either; the editor
+   can't tell, so it is drawn as a link here.)
+   ========================================= */
+
+/* core/button and core/file's button: Abra reverts core's display, colour
+   and underline (blocks.css), so the front end shows the browser's link
+   look: an inline, underlined link. display uses blocks.css's selector so
+   it wins over that file's "revert" (which gives a <div> display: block). */
+:where(.wp-block-button__link, .wp-block-file__button) {
+	color: LinkText;
+	text-decoration: underline;
 }
 
-body {
-	line-height: 1.5;
+.wp-block-button__link {
+	display: inline;
 }
 
-h1, h2, h3, h4,
-button, input, label {
+/* core/navigation: same selector as core's (and blocks.css's). The colour is
+   core's "inherit" on both sides, so only the underline is needed. */
+.wp-block-navigation :where(a),
+.wp-block-navigation :where(a:active),
+.wp-block-navigation :where(a:focus) {
+	text-decoration: underline;
+}
+
+/* core/social-links: selectors from wp-includes/blocks/social-links/editor.css.
+   Core styles the editor's <button> like its front-end link (padding,
+   inline-flex, line-height 0); Abra reverts those on the front end
+   (blocks.css), so the button is set to what the front-end <a> shows: an
+   inline link, no padding, in the link colour unless an icon colour was
+   chosen. line-height: global.css gives buttons 1.1; the front-end link
+   inherits the text's. */
+.wp-block-social-links .wp-social-link {
+	line-height: revert;
+}
+
+.wp-block-social-link-anchor {
+	display: inline;
+	line-height: inherit;
+	padding: 0;
+	text-decoration: underline; /* shows when the labels are on */
+}
+
+/* blocks.css's selector (the colour is reverted there), so it wins over it. */
+.wp-block-social-links:not(.has-icon-color) .wp-block-social-link.wp-social-link .wp-block-social-link-anchor {
+	color: LinkText;
+}
+
+/* =========================================
+   A BUTTON THAT ISN'T A BUTTON IN THE EDITOR
+   core/search: on the front end the search button is a <button>, which the
+   browser draws as a native button (Abra reverts core's border and padding
+   in blocks.css). In the editor it is an editable field (a <div>), which
+   browsers don't draw as a native button, so the native look is
+   approximated here: the browser's button colours (system colour keywords;
+   #767676 is the border colour Chrome and Firefox draw), rounded corners
+   and the same outer size as the browser's button (2px border + 1px/6px
+   padding), plus the reset's 1.1 line height for buttons. The selector is
+   core's (search/editor.css).
+   ========================================= */
+.wp-block-search :where(.wp-block-search__button) {
+	background-color: ButtonFace;
+	border: 1px solid #767676;
+	border-radius: 2px;
+	color: ButtonText;
 	line-height: 1.1;
-}
-
-h1, h2, h3, h4 {
-	text-wrap: balance;
-}
-
-:where(a:not([class])) {
-	text-decoration-skip-ink: auto;
-	color: currentColor;
-}
-
-img,
-picture,
-video {
-	max-width: 100%;
-	height: auto;
-	display: block;
-}
-
-input, button,
-textarea, select {
-	font-family: inherit;
-	font-size: inherit;
-}
-
-textarea:not([rows]) {
-	min-height: 10em;
-}
-
-/* Remove default margin on common elements. WordPress 7.2 no longer zeroes block margins in the editor canvas. */
-body, h1, h2, h3, h4,
-p, figure, blockquote, dl, dd {
-	margin-block-end: 0;
+	padding: 2px 7px;
 }

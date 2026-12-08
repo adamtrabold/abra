@@ -5,7 +5,7 @@
 // node setup_flow.js <base> form            -> prints which setup-form controls are rendered and their checked state
 // Output: lines "URL <url>", "NOTICE <title>", "ITEM <true|false|NULL> <text>", "PHP <message>" (if any).
 // Env: WP_USER / WP_PASS (default admin/admin).
-const { chromium } = require('playwright');
+const { chromium } = require('../playwright.cjs');
 (async () => {
   const [base, cmd, arg] = process.argv.slice(2);
   const b = await chromium.launch(); const p = await (await b.newContext()).newPage();

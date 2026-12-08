@@ -1,6 +1,6 @@
-// Runtime probes for behaviours that depend on core internals (3a-3d). Needs `playwright` resolvable (NODE_PATH).
+// Runtime probes for behaviours that depend on core internals (3a-3d). Playwright: see ../README.md.
 // usage: node probe.js <base-url>        (fixture site, admin/admin; getComputedStyle / DOM only - no screenshots)
-const { chromium } = require('playwright');
+const { chromium } = require('../playwright.cjs');
 const base = process.argv[2].replace(/\/$/, '');
 function spec(sel) { // approximate selector specificity [a,b,c] for one complex selector
 	let a = 0, b = 0, c = 0; sel = sel.trim();

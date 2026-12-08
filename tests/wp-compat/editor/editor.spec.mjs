@@ -14,13 +14,13 @@
  * Statuses: PASS | FAIL (violates Abra's zero-default promise or breaks) | WARN (WP default/control that
  * theme.json cannot remove, or informational) | SKIP.  Each result has attribution: abra | wp-core | seed | infra.
  * Exit code is 1 when any FAIL has attribution != 'seed'.
- * Playwright is resolved with require() so NODE_PATH works (global install).
+ * Playwright comes from the shared resolver ../playwright.cjs (see ../README.md).
  */
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
+const { chromium } = require('../playwright.cjs');
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, all) => (x.startsWith('--') ? [...a, [x.slice(2), all[i + 1] && !all[i + 1].startsWith('--') ? all[i + 1] : true]] : a), []));
 const BASE = (args.base || 'http://localhost:8121').replace(/\/$/, '');

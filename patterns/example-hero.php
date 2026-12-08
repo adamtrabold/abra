@@ -11,7 +11,7 @@
 <!-- wp:group {"align":"full","layout":{"type":"constrained"}} -->
 <div class="wp-block-group alignfull">
 	<!-- wp:heading {"level":1} -->
-	<h1>Your Heading Here</h1>
+	<h1 class="wp-block-heading">Your Heading Here</h1>
 	<!-- /wp:heading -->
 	<!-- wp:paragraph -->
 	<p>Your supporting text here.</p>

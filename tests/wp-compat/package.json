@@ -1,0 +1,19 @@
+{
+  "name": "abra-wp-compat",
+  "private": true,
+  "description": "Abra WordPress-compatibility test suites (see README.md). One install for every suite: npm ci, then npx playwright install chromium.",
+  "scripts": {
+    "check": "./run.sh 7.2",
+    "neutrality": "node visual/neutrality.mjs --versions 7.2 --out results/neutrality",
+    "edits": "node visual/edits.mjs --versions 7.2 --out results/edits",
+    "visual": "node visual/visual.mjs --versions 7.1.5,7.2 --out results/visual"
+  },
+  "dependencies": {
+    "axe-core": "^4.10.0",
+    "pixelmatch": "^6.0.0",
+    "pngjs": "^7.0.0"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

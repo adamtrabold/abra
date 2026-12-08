@@ -5,7 +5,7 @@
  * Run inside a WordPress install with the theme active:
  *   wp eval-file tests/wp-compat/check.php
  *
- * Exits non-zero on the first failed assertion group (all groups still report).
+ * Runs every check and reports each one; exits 1 at the end if any check failed.
  */
 
 // wp-cli's eval-file runs this in function scope, so use $GLOBALS explicitly.
@@ -95,7 +95,12 @@ foreach (['core/button', 'core/image', 'core/quote', 'core/separator', 'core/sit
 }
 
 // ── 3. Templates and parts resolve ───────────────────────────────────────────
-foreach (['index', 'single', 'page', 'archive', '404', 'design-system'] as $slug) {
+// The required set, plus every file in templates/ (a template added later is checked without editing this list).
+$abra_templates = ['index', 'single', 'page', 'archive', 'search', '404', 'design-system'];
+foreach ((array) glob(get_template_directory() . '/templates/*.html') as $abra_file) {
+	$abra_templates[] = basename($abra_file, '.html');
+}
+foreach (array_unique($abra_templates) as $slug) {
 	$tpl = get_block_template(get_stylesheet() . '//' . $slug, 'wp_template');
 	abra_check("Template '$slug' resolves", $tpl instanceof WP_Block_Template);
 }
@@ -134,11 +139,13 @@ $abra_decorative = array_values(array_filter(
 	fn (string $handle): bool => $handle === 'wp-block-library-theme' || (bool) preg_match('/^wp-block-[a-z0-9-]+-theme$/', $handle)
 ));
 abra_check('No decorative block stylesheets (wp-block-*-theme) enqueued', !$abra_decorative, implode(', ', $abra_decorative));
-$abra_inline = implode("\n", (array) wp_styles()->get_data('abra-style', 'after'));
+// The submenu reset lives in blocks.css (which also loads in the editor), not in inline CSS on abra-style (front end
+// only). edits.mjs checks front end and editor agree.
+$abra_blocks_css = (string) file_get_contents(get_template_directory() . '/assets/css/blocks.css');
 abra_check(
-	'Nav submenu reset uses core\'s selector specificity',
-	str_contains($abra_inline, '.wp-block-navigation:not(.has-background) .wp-block-navigation__submenu-container')
-		&& str_contains($abra_inline, '.wp-block-navigation:not(.has-text-color) .wp-block-navigation__submenu-container')
+	'Nav submenu reset in blocks.css uses core\'s selector specificity',
+	str_contains($abra_blocks_css, '.wp-block-navigation:not(.has-background) .wp-block-navigation__submenu-container')
+		&& str_contains($abra_blocks_css, '.wp-block-navigation:not(.has-text-color) .wp-block-navigation__submenu-container')
 );
 abra_check(
 	'blocks.css is not an editor style (it loads as a block asset, before Global Styles; edits.mjs checks the result)',

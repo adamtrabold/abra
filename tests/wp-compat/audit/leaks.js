@@ -1,6 +1,6 @@
 // Lists declarations from WP-originated stylesheets (everything except abra-* sheets) that match an element on the page
 // and set decorative/typographic/spacing properties, grouped by sheet. usage: node leaks.js <base> <path>
-const { chromium } = require('playwright');
+const { chromium } = require('../playwright.cjs');
 (async () => {
 	const [base, path] = [process.argv[2].replace(/\/$/, ''), process.argv[3] || '/kitchen-sink/'];
 	const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();

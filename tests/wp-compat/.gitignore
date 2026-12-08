@@ -1,0 +1,4 @@
+# Test output. Suites write here only when given an --out/outdir inside the repo; prefer a temp dir.
+node_modules/
+results/
+security/results-*

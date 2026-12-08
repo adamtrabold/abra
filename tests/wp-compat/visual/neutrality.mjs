@@ -16,7 +16,7 @@
 // Source kinds: abra-blocks (assets/css/blocks.css set a value that differs from the reference: an override bug), core-css (wp-includes/*), global-styles (theme.json -> global-styles inline CSS), block-support (generated
 // wp-container-* / core-block-supports inline CSS), style-attr (inline style="" from block attributes in the content), other.
 // Exit code 1 if the LAST version has bucket-B leaks not matched by the allowlist (entries: selector/property/source substrings,
-// optional kind, optional bucket; see neutrality-allowlist.json). 2 = usage/infra error.
+// optional kind, optional bucket, optional exact: true = the selector is the whole winning selector, or one item of its list; see neutrality-allowlist.json). 2 = usage/infra error.
 // Outputs <out>/neutrality.json, <out>/neutrality.md, <out>/<version>/neutrality.json.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -35,7 +35,7 @@ const OUT = path.resolve(opt.out); const PORT = Number(opt.port); const BASE = `
 const versions = opt.versions.split(',').map(s => s.trim());
 fs.mkdirSync(OUT, { recursive: true });
 const sh = (...a) => execFileSync(a[0], a.slice(1), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-function loadPlaywright() { for (const t of ['playwright', '/opt/node-tools/node_modules/playwright']) { try { return require(t); } catch { /* next */ } } die('Playwright not found'); }
+const loadPlaywright = () => require('../playwright.cjs'); // the shared resolver (README.md: Playwright)
 
 const PAGES = ['/', '/blog/', '/blog/page/2/', '/kitchen-sink/', '/fixture-post-01/', '/fixture-comments/', '/about/', '/category/news/', '/author/admin/', '/?s=fixture', '/?s=zzzznomatch', '/nonexistent-url/']
 	.map(u => ({ url: u, id: u === '/' ? 'home' : u.replace(/^\/|\/$/g, '').replace(/[/?=&]+/g, '_'), auth: false }));
@@ -216,7 +216,7 @@ async function runVersion(v) {
 // ---- allowlist ----
 let allow = []; try { allow = JSON.parse(fs.readFileSync(opt.allowlist, 'utf8')).allow || []; } catch { /* none */ }
 // a.kind is Abra's reason class (structural / functional / content), not the source kind, so it is not matched.
-const allowed = r => allow.find(a => (!a.bucket || a.bucket === r.bucket) && (!a.property || a.property === '*' || a.property === r.property) && (!a.selector || r.selector.includes(a.selector)) && (!a.source || r.source.includes(a.source)));
+const allowed = r => allow.find(a => (!a.bucket || a.bucket === r.bucket) && (!a.property || a.property === '*' || a.property === r.property) && (!a.selector || (a.exact ? r.selector.split(/\s*,\s*/).includes(a.selector) : r.selector.includes(a.selector))) && (!a.source || r.source.includes(a.source)));
 const key = r => [r.selector, r.property, r.declared].join('|');
 
 (async () => {

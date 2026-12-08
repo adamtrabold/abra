@@ -1,38 +1,40 @@
 /*
- * blocks.css
- * Override core block styles here.
+ * blocks.css: Abra's neutral baseline for core blocks (layer 3 of 3, see
+ * DESIGN.md). Supports WordPress 6.7 and later; tested up to 7.2.
  *
- * Core block styles are defined at:
- * wp-includes/blocks/{block-name}/style.css
- *
- * As you use native blocks, copy that block's styles here to override.
- *
- * =========================================
- * ABRA NEUTRAL BASELINE (layer 3 of 3, see DESIGN.md)
- * =========================================
  * WordPress ships CSS for each block (wp-includes/blocks/{block}/style.css)
  * that theme.json cannot switch off. The sections below put the decorative
  * parts of it (colours, borders, padding, margins, font sizes, list
  * markers, underlines) back to the browser default plus Abra's reset.
  *
+ * With a child theme active, don't edit this file: an Abra update replaces
+ * it. Put your block rules in the child's assets/css/blocks.css, which loads
+ * after this one, so the same selector wins there. Without a child theme,
+ * edit this file directly.
+ *
  * How each rule works:
  * - The selector is copied from core, so it has the same specificity and
- *   wins because this file loads after core's block CSS.
+ *   wins because this file loads after core's block CSS. Where a selector
+ *   differs from core's, its section says why.
  * - "revert" means "the browser's own default for this element".
- * - Where WordPress changed a selector between versions, the older one is
- *   listed too (marked "WordPress before 7.2"), so the override holds on
- *   every version Abra supports.
+ * - Where WordPress 7.2 moved a declaration to a new selector, the older
+ *   selector is listed too, each line of it marked "WordPress before 7.2",
+ *   so the override holds on every supported version. A property marked
+ *   "WordPress before 7.2" is one core declared on that selector only
+ *   before 7.2.
  * - Where the reset in global.css already sets a property (for example
  *   margin-block-end: 0 on figure, blockquote and p), the reset's value is
  *   written out instead, because "revert" would undo the reset too.
- * - Rules that make a block work (navigation submenus, accordion and details
- *   toggles, gallery grid, screen-reader text, search and
+ * - Rules that make a block work or lay it out (navigation and social icon
+ *   list resets, submenu position and show/hide, accordion and details
+ *   toggles, gallery and media & text grids, screen-reader text, search and
  *   comment-form layout, scrolling wide tables) are left alone on purpose.
  *   DESIGN.md lists them.
  *
- * One section per block. To get WordPress's look back for a block, delete
- * its section. To style a block, edit its section (or delete it and write
- * your own rules below).
+ * One section per block, in block-name order. To get WordPress's look back
+ * for a block, delete its section (in the parent) or set the properties
+ * again in the child's blocks.css. To style a block, write your rules in the
+ * child's blocks.css (or, without a child, edit its section here).
  */
 
 /* Shared: wp-includes/css/dist/block-library/common.css */
@@ -56,7 +58,7 @@
 	display: revert;
 	overflow-wrap: revert;
 	text-align: revert;
-	word-break: revert; /* WordPress before 7.2 */
+	word-break: revert;
 }
 
 :where(.wp-block-button__link) {
@@ -78,7 +80,7 @@
 .wp-block-calendar :where(table:not(.has-text-color)) td,
 .wp-block-calendar :where(table:not(.has-text-color)) th,
 .wp-block-calendar table:where(:not(.has-text-color)) td, /* WordPress before 7.2 */
-.wp-block-calendar table:where(:not(.has-text-color)) th {
+.wp-block-calendar table:where(:not(.has-text-color)) th /* WordPress before 7.2 */ {
 	border-color: revert;
 }
 
@@ -110,7 +112,7 @@
 /* core/columns: wp-includes/blocks/columns/style.css */
 .wp-block-column {
 	overflow-wrap: revert;
-	word-break: revert; /* WordPress before 7.2 */
+	word-break: revert;
 }
 
 :where(.wp-block-columns) {
@@ -132,8 +134,8 @@
 }
 
 /* core/cover: wp-includes/blocks/cover/style.css
-   Everything, like every other block: what the browser does with Cover's
-   markup when no CSS is defined. The overlay <span> is an empty inline
+   Undoes all of core's Cover CSS, layout included: Cover renders as the
+   browser draws its markup when no CSS is defined. The overlay <span> is an empty inline
    element (so it doesn't show), the background image is an ordinary image
    in the flow, and the content follows it in the normal text colour.
    Settings chosen in the editor still apply (minimum height, overlay
@@ -170,7 +172,7 @@
 	display: revert;
 }
 
-/* The default black overlay (when no overlay colour is chosen). */
+/* Undoes core's default black overlay (used when no overlay colour is chosen). */
 .wp-block-cover.has-background-dim:not([class*=-background-color]),
 .wp-block-cover .has-background-dim:not([class*=-background-color]),
 .wp-block-cover-image.has-background-dim:not([class*=-background-color]),
@@ -183,15 +185,15 @@
 	background-color: revert;
 }
 
-/* Older markup: the overlay was a ::before on the block itself. */
+/* Undoes core's overlay for older markup, where it was a ::before on the block itself. */
 .wp-block-cover.has-background-dim::before,
 .wp-block-cover-image.has-background-dim::before {
 	background-color: revert;
 	content: revert;
 }
 
-/* The overlay layer: positioned over the block, 50% opacity by default.
-   (The opacity you choose in the editor uses more specific classes and
+/* Undoes core's overlay layer: positioned over the block, 50% opacity by
+   default. (The opacity chosen in the editor uses more specific classes and
    still applies.) */
 .wp-block-cover.has-background-dim:not(.has-background-gradient)::before,
 .wp-block-cover .wp-block-cover__background,
@@ -207,7 +209,7 @@
 	top: revert;
 }
 
-/* The content: above the overlay, full width, inheriting the white text. */
+/* Undoes core's content layout: above the overlay, full width, inheriting the white text. */
 .wp-block-cover .wp-block-cover__inner-container,
 .wp-block-cover-image .wp-block-cover__inner-container {
 	color: revert;
@@ -215,7 +217,7 @@
 	width: revert;
 }
 
-/* The background image or video: stretched behind everything.
+/* Undoes core's background image or video: stretched behind everything.
    max-width keeps the reset's value (global.css: img max-width: 100%). */
 .wp-block-cover .wp-block-cover__image-background,
 .wp-block-cover video.wp-block-cover__video-background,
@@ -257,8 +259,8 @@
 	width: revert;
 }
 
-/* White text on the default black overlay (black with the "light" option),
-   and headings/paragraphs inheriting it. */
+/* Undoes core's white text on the default black overlay (black with the
+   "light" option), and headings/paragraphs inheriting it. */
 :where(.wp-block-cover:not(.has-text-color)),
 :where(.wp-block-cover-image:not(.has-text-color)),
 :where(.wp-block-cover.is-light:not(.has-text-color)),
@@ -296,7 +298,10 @@
 	padding: revert;
 }
 
-/* core/icon: wp-includes/blocks/icon/style.css */
+/* core/icon: wp-includes/blocks/icon/style.css
+   Only the line height. The icon's 24px width is kept: it comes from core's
+   theme.json (styles.blocks["core/icon"]), and without it core's
+   width: 100% makes the icon as wide as its container. */
 .wp-block-icon {
 	line-height: revert;
 }
@@ -378,12 +383,15 @@
 .wp-block-media-text > .wp-block-media-text__content {
 	overflow-wrap: revert;
 	padding: revert; /* WordPress before 7.2 */
-	word-break: revert; /* WordPress before 7.2 */
+	word-break: revert;
 }
 
+/* The side margins stay at core's 0: the media sits in a grid cell, and the
+   browser's 40px figure margin pushes it into the text column (in the
+   editor, where the image is forced to the cell's full width, it overlaps
+   the text by 40px). Only the top margin is reverted. */
 .wp-block-media-text > .wp-block-media-text__media {
 	margin-block-start: revert;
-	margin-inline: revert;
 }
 
 .wp-block-media-text__media img,
@@ -397,14 +405,21 @@
 }
 
 /* core/navigation: wp-includes/blocks/navigation/style.css
-   Only colours, underlines and padding inside dropdowns. The menu list
-   reset, submenu toggle button and show/hide rules make it work. Submenu
-   colours: functions.php section 6. */
-/* Menu links take the browser's link colour, unless a text colour was
-   chosen on the Navigation block, its submenus or overlay, or a block
-   around it (a has-text-color class): then core's "inherit" is left alone
-   so that colour reaches the links. */
-.wp-block-navigation .wp-block-navigation-item__content.wp-block-navigation-item__content:not(.has-text-color *) {
+   Only submenu colours and border, underlines and padding inside dropdowns.
+   The menu list reset, submenu toggle button, submenu position and
+   show/hide rules make it work and are left alone. Menu links keep core's
+   color: inherit, so they take the Navigation block's text colour (from the
+   block, Global Styles or theme.json) on the front end and in the editor. */
+/* Submenus: core gives them a white background, a grey border and black
+   text when the Navigation block has no colour of its own. Reverted, a
+   submenu is transparent with no border and inherits the text colour. A
+   colour chosen on the block still applies. */
+.wp-block-navigation:not(.has-background) .wp-block-navigation__submenu-container {
+	background-color: revert;
+	border: revert;
+}
+
+.wp-block-navigation:not(.has-text-color) .wp-block-navigation__submenu-container {
 	color: revert;
 }
 
@@ -421,6 +436,31 @@
 /* core/navigation-link: wp-includes/blocks/navigation-link/style.css */
 .wp-block-navigation .wp-block-navigation-item__label {
 	overflow-wrap: revert;
+}
+
+/* core/paragraph: wp-includes/blocks/paragraph/style.css
+   (html[dir=rtl]: paragraph/editor.css, the editor's right-to-left rule)
+   Only the drop cap. Abra switches the Drop cap control off
+   (theme.json typography.dropCap), but content saved with one keeps the
+   has-drop-cap class: its first letter is shown as ordinary text. */
+.has-drop-cap:not(:focus)::first-letter {
+	float: revert;
+	font-size: revert;
+	font-style: revert;
+	font-weight: revert;
+	line-height: revert;
+	margin: revert;
+	text-transform: revert;
+}
+
+body.rtl .has-drop-cap:not(:focus)::first-letter,
+html[dir=rtl] .has-drop-cap:not(:focus)::first-letter {
+	float: revert;
+	margin-left: revert;
+}
+
+p.has-drop-cap.has-background {
+	overflow: revert;
 }
 
 /* core/post-author: wp-includes/blocks/post-author/style.css */
@@ -443,14 +483,14 @@
 :where(.wp-block-post-comments-form input:not([type=submit])),
 :where(.wp-block-post-comments-form textarea),
 :where(.wp-block-post-comments-form) input:not([type=submit]), /* WordPress before 7.2 */
-:where(.wp-block-post-comments-form) textarea {
+:where(.wp-block-post-comments-form) textarea /* WordPress before 7.2 */ {
 	border: revert;
 }
 
 :where(.wp-block-post-comments-form input:where(:not([type=submit]):not([type=checkbox]))),
 :where(.wp-block-post-comments-form textarea),
 :where(.wp-block-post-comments-form) input:where(:not([type=submit]):not([type=checkbox])), /* WordPress before 7.2 */
-:where(.wp-block-post-comments-form) textarea {
+:where(.wp-block-post-comments-form) textarea /* WordPress before 7.2 */ {
 	padding: revert;
 }
 
@@ -485,7 +525,7 @@
 /* core/post-title: wp-includes/blocks/post-title/style.css */
 .wp-block-post-title {
 	overflow-wrap: revert;
-	word-break: revert; /* WordPress before 7.2 */
+	word-break: revert;
 }
 
 .wp-block-post-title :where(a) {
@@ -545,8 +585,8 @@
 }
 
 /* core/search: wp-includes/blocks/search/style.css
-   Only borders, padding, background and spacing. The input-and-button row
-   is left alone. */
+   Only borders, padding, background, spacing and the field's appearance.
+   The input-and-button row is left alone. */
 .wp-block-search__button {
 	margin-left: revert;
 }
@@ -556,8 +596,11 @@
 	padding: revert;
 }
 
+/* appearance: core's "initial" draws the field with a 2px inset bevel;
+   reverted, it is the browser's native text field, like the comment form's. */
 :where(.wp-block-search__input),
 .wp-block-search__input /* WordPress before 7.2 */ {
+	appearance: revert;
 	border: revert;
 	min-width: revert;
 	padding: revert;
@@ -589,11 +632,10 @@
 }
 
 /* core/social-links: wp-includes/blocks/social-links/style.css
-   Brand colours, pill shape, padding and icon size. */
-.wp-block-social-links {
-	padding-left: revert;
-}
-
+   Brand colours, pill shape, padding and icon size. The list reset is left
+   alone, as for Navigation: core's padding-left: 0 on the list and
+   display: inline-block on each icon (which removes the bullet). Reverted,
+   the bullets overlap the icons in the flex row. */
 .wp-block-social-links,
 .wp-block-social-links.has-normal-icon-size {
 	font-size: revert;
@@ -609,13 +651,10 @@
 	line-height: revert;
 }
 
-.wp-block-social-links .wp-block-social-link.wp-social-link {
-	display: revert;
-}
-
-/* Icons take the browser's link colour, unless an icon colour was chosen
-   (has-icon-color): then core's "currentColor" is left alone so the
-   chosen colour reaches the icon. */
+/* Icons take the browser's link colour, unless an icon colour was chosen.
+   This is core's selector plus :not(.has-icon-color) on the list: core's
+   "currentColor" is then left alone, so the chosen colour (set on each
+   icon) reaches the icon. Core's selector alone would revert it too. */
 .wp-block-social-links:not(.has-icon-color) .wp-block-social-link.wp-social-link .wp-block-social-link-anchor,
 .wp-block-social-links:not(.has-icon-color) .wp-block-social-link.wp-social-link .wp-block-social-link-anchor svg,
 .wp-block-social-links:not(.has-icon-color) .wp-block-social-link.wp-social-link .wp-block-social-link-anchor:active,
@@ -664,7 +703,7 @@
 .wp-block-table .has-fixed-layout td,
 .wp-block-table .has-fixed-layout th {
 	overflow-wrap: revert;
-	word-break: revert; /* WordPress before 7.2 */
+	word-break: revert;
 }
 
 /* core/tag-cloud: wp-includes/blocks/tag-cloud/style.css */
@@ -688,7 +727,7 @@ pre.wp-block-verse {
 	overflow: revert;
 	overflow-wrap: revert;
 	white-space: revert;
-	word-break: revert; /* WordPress before 7.2 */
+	word-break: revert;
 }
 
 :where(pre.wp-block-verse) {

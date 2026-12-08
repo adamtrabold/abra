@@ -1,5 +1,5 @@
 // node rest_gs.js <base> <gs-id> : authenticated HTTP GET of /wp/v2/global-styles/<id> and templates, via the real REST endpoint
-const { chromium } = require('playwright');
+const { chromium } = require('../playwright.cjs');
 (async () => { const [base,id]=process.argv.slice(2); const b=await chromium.launch(); const p=await b.newPage();
  await p.goto(base+'/wp-login.php'); await p.fill('#user_login','admin'); await p.fill('#user_pass','admin'); await Promise.all([p.waitForNavigation(),p.click('#wp-submit')]);
  await p.goto(base+'/wp-admin/site-editor.php'); const nonce=await p.evaluate(()=>window.wpApiSettings&&wpApiSettings.nonce);

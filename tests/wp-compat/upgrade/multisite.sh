@@ -4,9 +4,9 @@
 #   tests/wp-compat/upgrade/multisite.sh <port> <workdir> [wp-version=7.2]
 set -euo pipefail
 PORT=$1; WD=$2; VER=${3:-7.2}; HERE="$(cd "$(dirname "$0")" && pwd)"; W=(php "$WD/wp-cli.phar" --allow-root --path="$WD/wordpress")
-export NODE_PATH=${NODE_PATH:-/usr/local/lib/node_modules_global}
-"$HERE/../site.sh" stop "$WD" >/dev/null 2>&1 || true   # a stale server.pid makes start print "stopped" first, which head -1 would cut off
-"$HERE/../site.sh" start "$VER" "$PORT" "$WD" | head -1
+export WPC_PLAYWRIGHT="$HERE/../playwright.cjs"   # node -e snippets: require(process.env.WPC_PLAYWRIGHT)
+"$HERE/../site.sh" stop "$WD" >/dev/null 2>&1 || true
+"$HERE/../site.sh" start "$VER" "$PORT" "$WD" | sed -n 1p
 "${W[@]}" core multisite-convert >/dev/null 2>&1 || true
 python3 - "$WD/wordpress/wp-config.php" "$PORT" <<'PY'
 import sys
@@ -43,7 +43,7 @@ o=$(WP_USER=sub2admin WP_PASS=pw2 node "$HERE/setup_flow.js" "$B/sub2" setup '{"
 ok "sub2 site admin: rest of setup works (manage_options)" 'grep -q "^NOTICE Abra is set up" <<<"$o"' "$o"
 # forged POSTs with the site admin's own session: the handlers refuse before touching the filesystem
 forged=$(node -e '
-const { request } = require("playwright"); (async () => { const [base]=process.argv.slice(1);
+const { request } = require(process.env.WPC_PLAYWRIGHT); (async () => { const [base]=process.argv.slice(1);
  const c = await request.newContext({ baseURL: base + "/", maxRedirects: 0 }); // relative paths below: stay on the sub-site
  await c.post("wp-login.php", { form: { log: "sub2admin", pwd: "pw2", "wp-submit": "Log In", testcookie: 1 }, headers: { Cookie: "wordpress_test_cookie=WP%20Cookie%20check" } });
  const page = await (await c.get("wp-admin/themes.php?page=abra-setup")).text(); const n = (page.match(/name="abra_setup_nonce" value="([^"]+)"/)||[])[1];

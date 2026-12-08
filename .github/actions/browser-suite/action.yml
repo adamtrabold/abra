@@ -1,0 +1,30 @@
+name: Browser suite setup
+description: >-
+  PHP for the WordPress fixture (tests/wp-compat/site.sh), Node, the pinned Playwright from
+  tests/wp-compat/package-lock.json, and Chromium. Shared by the neutrality and edits jobs.
+runs:
+  using: composite
+  steps:
+    - uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.3'
+        extensions: pdo_sqlite, mbstring, xml, zip, gd
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+        cache: npm
+        cache-dependency-path: tests/wp-compat/package-lock.json
+    # WordPress, wp-cli and the SQLite plugin downloads (lib.sh: WPC_CACHE).
+    - uses: actions/cache@v4
+      with:
+        path: ~/.cache/abra-wp-compat
+        key: wp-downloads-${{ runner.os }}-${{ github.run_id }}
+        restore-keys: wp-downloads-${{ runner.os }}-
+    # CI installs its own Playwright (the version pinned in package.json) and that version's Chromium.
+    # Locally a preinstalled Playwright also works: see tests/wp-compat/README.md.
+    - name: Install Playwright and Chromium
+      shell: bash
+      working-directory: tests/wp-compat
+      run: |
+        npm ci
+        npx playwright install --with-deps chromium

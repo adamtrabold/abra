@@ -1,29 +1,28 @@
 #!/usr/bin/env bash
-# Install a given WordPress version on SQLite, activate Abra, and run the checks.
+# Install a given WordPress version on SQLite, activate Abra, and run the checks (check.php + a front-end smoke test).
 #
 #   tests/wp-compat/run.sh 7.2        # a release
 #   tests/wp-compat/run.sh nightly    # WordPress trunk
 #
 # Needs: php (with pdo_sqlite), curl, unzip. No MySQL required.
-# Downloads from wordpress.org / github (raw wp-cli.phar). Work dir: $WORKDIR or a temp dir.
+# Downloads from wordpress.org / github (raw wp-cli.phar). Work dir: $WORKDIR (wiped) or a temp dir. Port: $PORT (8099).
 set -euo pipefail
 
 WP_VERSION="${1:-latest}"
-source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WORKDIR="${WORKDIR:-$(mktemp -d)}"
 PORT="${PORT:-8099}"
+WPCLI=(php "$WORKDIR/wp-cli.phar" --allow-root --path="$WORKDIR/wordpress")
 
-wpc_install "$WP_VERSION" "$WORKDIR" "$PORT"
+# Unseeded: the checks run against a plain install (Hello World is post 1).
+"$HERE/site.sh" start --no-seed "$WP_VERSION" "$PORT" "$WORKDIR" | sed -n 1p
+trap '"$HERE/site.sh" stop "$WORKDIR" >/dev/null' EXIT
 
 echo "== Theme checks (wp eval-file)"
-"${WPCLI[@]}" eval-file "$THEME_DIR/tests/wp-compat/check.php"
+"${WPCLI[@]}" eval-file "$HERE/check.php"
 
 echo "== Front-end render check"
 "${WPCLI[@]}" post create --post_title="Compat post" --post_content="<!-- wp:paragraph --><p>Hello</p><!-- /wp:paragraph -->" --post_status=publish >/dev/null
-php -S "localhost:$PORT" -t "$WP" >"$WORKDIR/server.log" 2>&1 &
-SERVER_PID=$!
-trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
-for _ in $(seq 1 30); do curl -s -o /dev/null "http://localhost:$PORT/" && break; sleep 1; done
 
 FAIL=0
 for path in "/" "/?p=1" "/?s=hello" "/?p=99999" "/?cat=1"; do

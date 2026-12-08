@@ -1,5 +1,5 @@
 // usage: node rtl.js <baseUrl> <label> <outDir>  (needs force-rtl-mu.php installed as mu-plugin)
-const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const { chromium } = require('../playwright.cjs');
 const fs = require('fs');
 const [B, label, out] = process.argv.slice(2); const host = new URL(B).hostname;
 (async () => {

@@ -1,5 +1,5 @@
 // usage: node keyboard.js <baseUrl> <label> <outDir>   keyboard-only nav test + focus-visibility audit
-const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const { chromium } = require('../playwright.cjs');
 const fs = require('fs');
 const [B, label, out] = process.argv.slice(2);
 fs.mkdirSync(out, { recursive: true });

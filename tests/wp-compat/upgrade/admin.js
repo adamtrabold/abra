@@ -2,7 +2,7 @@
 // node admin.js <base> create-child "<name>"      -> submits the dashboard notice form (abra_create_child)
 // node admin.js <base> setup [child-name]         -> submits themes.php?page=abra-setup form (abra_setup); child-name optional
 // node admin.js <base> get <path>                 -> GET admin path, prints status + notice detection
-const { chromium } = require('playwright');
+const { chromium } = require('../playwright.cjs');
 (async () => {
   const [base, cmd, arg, arg2] = process.argv.slice(2);
   const b = await chromium.launch(); const ctx = await b.newContext(); const p = await ctx.newPage();

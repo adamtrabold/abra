@@ -1,5 +1,7 @@
 name: WordPress compatibility
 
+# What each job runs, and how to run it locally: tests/wp-compat/README.md.
+
 on:
   push:
     branches: [main]
@@ -18,10 +20,36 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
+          tools: composer
       - name: PHP syntax
-        run: find . -name '*.php' -not -path './node_modules/*' -print0 | xargs -0 -n1 php -l >/dev/null
+        run: find . -name '*.php' -not -path './node_modules/*' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 php -l >/dev/null
       - name: JSON validity
-        run: python3 -c "import json; json.load(open('theme.json'))"
+        run: |
+          git ls-files -z '*.json' | xargs -0 -n1 python3 -c 'import json, sys; json.load(open(sys.argv[1]))'
+      # Rules: phpcs.xml.dist (WordPress-Extra minus formatting sniffs; escaping, nonces, sanitising, i18n,
+      # prefixing and PHP compatibility stay on). Errors fail the job; warnings are shown only.
+      - name: Install PHP_CodeSniffer + WordPress Coding Standards
+        run: |
+          composer global config --no-interaction allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
+          composer global require --no-interaction --no-progress wp-coding-standards/wpcs:^3 phpcompatibility/phpcompatibility-wp:^2.1
+          echo "$(composer global config bin-dir --absolute --quiet)" >> "$GITHUB_PATH"
+      - name: PHP_CodeSniffer
+        run: phpcs --runtime-set ignore_warnings_on_exit 1 --report-full --report-summary
+
+  # theme.json, and the theme.json + theme-json-reference.json that the child-theme generator writes,
+  # against the WordPress 7.2 theme.json schema (from the Gutenberg wp/7.2 branch).
+  schema:
+    runs-on: ubuntu-latest
+    name: theme.json schema (WP 7.2)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, mbstring, xml, zip, gd
+      - run: python3 -m pip install --quiet jsonschema
+      - name: Validate parent and generated child JSON
+        run: tests/wp-compat/schema.sh 7.2
 
   wp-compat:
     needs: lint
@@ -30,6 +58,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # '7.2' and 'latest' are the same today, on purpose: '7.2' pins the release Abra targets, so it
+        # keeps being tested after a newer one ships; 'latest' follows wordpress.org, so a new release is
+        # tested the week it ships, before anyone bumps the pin.
         include:
           - { wp: '7.2',     php: '8.3', experimental: false }
           - { wp: '7.2',     php: '8.0', experimental: false } # theme's minimum PHP
@@ -57,20 +88,7 @@ jobs:
     name: Neutrality (WP 7.2)
     steps:
       - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.3'
-          extensions: pdo_sqlite, mbstring, xml, zip, gd
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: tests/wp-compat/visual/package-lock.json
-      - name: Install Node dependencies and Chromium
-        working-directory: tests/wp-compat/visual
-        run: |
-          npm ci
-          npx playwright install --with-deps chromium
+      - uses: ./.github/actions/browser-suite
       - name: Neutrality test
         working-directory: tests/wp-compat/visual
         run: node neutrality.mjs --versions 7.2 --out "${{ runner.temp }}/neutrality" --allowlist neutrality-allowlist.json
@@ -84,28 +102,15 @@ jobs:
             ${{ runner.temp }}/neutrality/neutrality.json
             ${{ runner.temp }}/neutrality/7.2/
 
+  # Global Styles, block, template, template-part and child-theme CSS edits must show on the front end
+  # and in the editor. About a minute once WordPress is downloaded.
   edits:
     needs: lint
     runs-on: ubuntu-latest
     name: Admin edits show (WP 7.2)
     steps:
       - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.3'
-          extensions: pdo_sqlite, mbstring, xml, zip, gd
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: tests/wp-compat/visual/package-lock.json
-      - name: Install Node dependencies and Chromium
-        working-directory: tests/wp-compat/visual
-        run: |
-          npm ci
-          npx playwright install --with-deps chromium
-      # Global Styles, block, template and template-part edits must show on the front end and in the editor.
-      # About 35 seconds once WordPress is downloaded.
+      - uses: ./.github/actions/browser-suite
       - name: Admin edits test
         working-directory: tests/wp-compat/visual
         run: node edits.mjs --versions 7.2 --out "${{ runner.temp }}/edits"

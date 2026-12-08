@@ -1,6 +1,6 @@
 // node plugin_probe.js <base> : front-end + admin smoke for the currently active plugin set.
 // Prints one line per URL: status, PHP notices found in body, console/page errors. Exit 1 on any non-expected status/notice.
-const { chromium } = require('playwright');
+const { chromium } = require('../playwright.cjs');
 const NOTICE = /<b>(Notice|Warning|Deprecated|Fatal error|Parse error)<\/b>:\s[^<\n]{0,200}|(Fatal error|Parse error): [^<\n]{0,160} on line \d+/;
 (async () => {
   const base = process.argv[2]; const b = await chromium.launch(); const ctx = await b.newContext(); const p = await ctx.newPage();

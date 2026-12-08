@@ -5,7 +5,7 @@
 //   node visual.mjs --versions 6.7.6,7.1.5,7.2 --out /tmp/vis      # 6.7.6:7.2 and 7.1.5:7.2
 //   node visual.mjs --versions 7.2,7.2@b --out /tmp/noise          # noise floor (same version twice; "@x" = repeat label)
 //
-// Options: --port 8111  --threshold <pct changed pixels per page/viewport, default 0.01, see README note in header>
+// Options: --port 8101  --threshold <pct changed pixels per page/viewport, default 0.01, see README note in header>
 //          --pairs a:b,c:d (override pairs)  --skip-capture (re-diff existing captures)
 //          --pm-threshold 0.1 (pixelmatch colour sensitivity)  --keep-running
 //          --mask-admin-bar  blank the top 46px of logged-in (@admin) shots: the toolbar is core chrome, not theme output
@@ -30,7 +30,7 @@ const require = createRequire(import.meta.url);
 
 // ---------- args ----------
 const argv = process.argv.slice(2);
-const opt = { port: '8111', threshold: '0.01', 'pm-threshold': '0.1' };
+const opt = { port: '8101', threshold: '0.01', 'pm-threshold': '0.1' };
 const flags = new Set();
 for (let i = 0; i < argv.length; i++) {
 	const a = argv[i];
@@ -40,7 +40,7 @@ for (let i = 0; i < argv.length; i++) {
 	else opt[k] = argv[++i];
 }
 function die(m) { console.error(m); process.exit(2); }
-if (!opt.versions || !opt.out) die('usage: node visual.mjs --versions 7.1.5,7.2 --out <dir> [--port 8111] [--threshold 0.05] [--pairs a:b]');
+if (!opt.versions || !opt.out) die('usage: node visual.mjs --versions 7.1.5,7.2 --out <dir> [--port 8101] [--threshold 0.05] [--pairs a:b]');
 const OUT = path.resolve(opt.out);
 const PORT = Number(opt.port);
 const THRESH = Number(opt.threshold);
@@ -78,11 +78,9 @@ const sha = s => crypto.createHash('sha1').update(s).digest('hex').slice(0, 10);
 const readJson = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 const writeJson = (f, o) => fs.writeFileSync(f, JSON.stringify(o, null, 1));
 
-function loadPlaywright() {
-	const tries = ['playwright', ...(process.env.NODE_PATH || '').split(':').filter(Boolean).map(p => path.join(p, 'playwright')), '/opt/node-tools/node_modules/playwright'];
-	for (const t of tries) { try { return require(t); } catch { /* next */ } }
-	die('Playwright not found (require("playwright")); install/expose it via NODE_PATH. Do not `playwright install`.');
-}
+// The shared resolver: tests/wp-compat/node_modules (npm ci, what CI uses), else a preinstalled copy (NODE_PATH,
+// /opt/node-tools). It exits with install instructions when none is found. See ../README.md.
+const loadPlaywright = () => require('../playwright.cjs');
 
 // ---------- capture ----------
 async function capture(label) {

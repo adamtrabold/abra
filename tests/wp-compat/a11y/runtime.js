@@ -1,6 +1,6 @@
 // usage: node runtime.js <baseUrl> <label> <outDir>
 // console/network health per URL, stylesheet+script inventory, CLS, and median-of-5 timing for / and /blog/
-const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const { chromium } = require('../playwright.cjs');
 const fs = require('fs'); const urls = require('./urls');
 const [B, label, out] = process.argv.slice(2);
 const med = a => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];

@@ -5,9 +5,9 @@
 set -euo pipefail
 PORT=$1; WD=$2; FROM=${3:-7.1.5}; TO=${4:-7.2}
 HERE="$(cd "$(dirname "$0")" && pwd)"; SITE="$HERE/../site.sh"; B=http://localhost:$PORT
-export NODE_PATH=${NODE_PATH:-/usr/local/lib/node_modules_global}
+export WPC_PLAYWRIGHT="$HERE/../playwright.cjs"   # node -e snippets: require(process.env.WPC_PLAYWRIGHT)
 W=(php "$WD/wp-cli.phar" --allow-root --path="$WD/wordpress")
-"$SITE" start "$FROM" "$PORT" "$WD" | head -1
+"$SITE" start "$FROM" "$PORT" "$WD" | sed -n 1p
 node "$HERE/admin.js" "$B" create-child "Upgrade Proj"                      # real admin_post flow; child becomes active
 "${W[@]}" eval-file "$HERE/customise.php"                                    # user template, header part, global styles via REST
 "${W[@]}" post create --post_type=page --post_title="Designer Page" --post_name=designer-page --post_status=publish \

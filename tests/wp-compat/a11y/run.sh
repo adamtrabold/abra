@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run the whole a11y/runtime suite against one WP version.  usage: run.sh <wp-version> <port> <workdir> [outdir]
-# Needs: node, playwright at /opt/node-tools (Chromium only), `npm install` in this dir (axe-core).
+# Needs: node, Playwright (Chromium only) and axe-core: `npm ci` in tests/wp-compat (see ../README.md).
 set -euo pipefail
 cd "$(dirname "$0")"; v=$1; port=$2; wd=$3; out=${4:-$wd/out}; label=${v//./}
 ../site.sh start "$v" "$port" "$wd" >/dev/null

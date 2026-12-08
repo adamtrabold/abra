@@ -6,10 +6,10 @@
 # front end, REST and Site Editor. Prints PASS/FAIL lines.
 set -uo pipefail
 PORT=$1; WD=$2; VER=${3:-7.2}; HERE="$(cd "$(dirname "$0")" && pwd)"; B=http://localhost:$PORT
-export NODE_PATH=${NODE_PATH:-/usr/local/lib/node_modules_global}
+export WPC_PLAYWRIGHT="$HERE/../playwright.cjs"   # node -e snippets: require(process.env.WPC_PLAYWRIGHT)
 W=(php "$WD/wp-cli.phar" --allow-root --path="$WD/wordpress")
-"$HERE/../site.sh" stop "$WD" >/dev/null 2>&1 || true   # a stale server.pid makes start print "stopped" first, which head -1 would cut off
-"$HERE/../site.sh" start "$VER" "$PORT" "$WD" | head -1
+"$HERE/../site.sh" stop "$WD" >/dev/null 2>&1 || true
+"$HERE/../site.sh" start "$VER" "$PORT" "$WD" | sed -n 1p
 ver=$("${W[@]}" core version)
 res() { printf '%-4s [WP %s] %s\n' "$1" "$ver" "$2"; }
 ok() { if eval "$2"; then res PASS "$1"; else res FAIL "$1 ${3:-}"; fi; }
@@ -52,7 +52,7 @@ ok "REST /wp/v2/global-styles/themes/copy-proj 200" '[ "$(ev "wp_set_current_use
 ok "Additional CSS linked via custom_css_post_id theme mod" '[ "$(ev "echo get_post(get_theme_mod(\"custom_css_post_id\"))->post_name;")" = "copy-proj" ]'
 # Site Editor: the editor's own REST preload sees the child's user data
 se=$(node -e '
-const { chromium } = require("playwright"); (async () => { const [base]=process.argv.slice(1); const b=await chromium.launch(); const p=await b.newPage();
+const { chromium } = require(process.env.WPC_PLAYWRIGHT); (async () => { const [base]=process.argv.slice(1); const b=await chromium.launch(); const p=await b.newPage();
  await p.goto(base+"/wp-login.php"); await p.fill("#user_login","admin"); await p.fill("#user_pass","admin"); await Promise.all([p.waitForNavigation(),p.click("#wp-submit")]);
  const errs=[]; p.on("pageerror",e=>errs.push(e.message));
  await p.goto(base+"/wp-admin/site-editor.php?postType=wp_template&postId=copy-proj//index&canvas=edit"); await p.waitForTimeout(6000);

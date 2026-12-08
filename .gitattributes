@@ -1,8 +1,12 @@
+# Left out of `git archive` (the theme zip): development-only files.
 .git export-ignore
 .DS_Store export-ignore
 .github/ export-ignore
 .gitignore export-ignore
 .gitattributes export-ignore
+_dev/ export-ignore
+tests/ export-ignore
+phpcs.xml.dist export-ignore
 assets/images/.gitkeep export-ignore
 assets/js/.gitkeep export-ignore
 README.md export-ignore

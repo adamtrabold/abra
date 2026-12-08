@@ -1,0 +1,67 @@
+<?xml version="1.0"?>
+<!--
+	PHP_CodeSniffer rules for Abra: run `phpcs` from the theme root (CI does, see .github/workflows/wp-compat.yml).
+	Install: composer global require wp-coding-standards/wpcs:^3 phpcompatibility/phpcompatibility-wp
+
+	WordPress-Extra, minus the formatting sniffs that fight the house style (tabs, no spaces inside parentheses,
+	short arrays, K&R function braces, non-Yoda comparisons). What stays on is what catches real problems:
+	escaping, nonces, input sanitising/validation, i18n text domain, global prefixing, discouraged/dev functions,
+	and PHP/WordPress compatibility.
+-->
+<ruleset name="Abra">
+	<description>Abra theme: WordPress-Extra without the formatting sniffs.</description>
+
+	<file>.</file>
+	<exclude-pattern>/tests/*</exclude-pattern>
+	<exclude-pattern>/_dev/*</exclude-pattern>
+	<exclude-pattern>/vendor/*</exclude-pattern>
+	<exclude-pattern>/node_modules/*</exclude-pattern>
+
+	<arg name="extensions" value="php"/>
+	<arg name="colors"/>
+	<arg value="sp"/>
+
+	<!-- Abra's supported range (style.css Requires PHP / Requires at least). -->
+	<config name="testVersion" value="8.0-"/>
+	<config name="minimum_wp_version" value="6.7"/>
+
+	<rule ref="PHPCompatibilityWP"/>
+
+	<rule ref="WordPress-Extra">
+		<!-- House style: formatting only. -->
+		<exclude name="PEAR.Functions.FunctionCallSignature"/>
+		<exclude name="WordPress.WhiteSpace"/>
+		<exclude name="Generic.WhiteSpace.ArbitraryParenthesesSpacing"/>
+		<exclude name="Generic.Formatting.MultipleStatementAlignment"/>
+		<exclude name="Generic.Functions.OpeningFunctionBraceKernighanRitchie"/>
+		<exclude name="Squiz.Functions.FunctionDeclarationArgumentSpacing"/>
+		<exclude name="Squiz.ControlStructures.ControlSignature"/>
+		<exclude name="Universal.Arrays.DisallowShortArraySyntax"/>
+		<exclude name="NormalizedArrays.Arrays"/>
+		<exclude name="WordPress.Arrays"/>
+		<exclude name="WordPress.PHP.YodaConditions"/>
+		<exclude name="Universal.Operators.DisallowShortTernary"/>
+		<exclude name="Universal.Operators.DisallowStandalonePostIncrementDecrement"/>
+	</rule>
+
+	<!-- All security sniffs, including ValidatedSanitizedInput, which WordPress-Extra leaves out. -->
+	<rule ref="WordPress.Security"/>
+
+	<!-- Every translatable string uses the theme's text domain. -->
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="abra"/>
+			</property>
+		</properties>
+	</rule>
+
+	<!-- Every global function, constant, hook and variable the theme declares starts with abra_ / ABRA_. -->
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="abra"/>
+			</property>
+		</properties>
+	</rule>
+</ruleset>

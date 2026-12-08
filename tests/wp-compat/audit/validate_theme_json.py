@@ -1,10 +1,21 @@
 #!/usr/bin/env -S python3 -I
 """Validate theme.json against WP theme.json schemas and diff schema `settings` keys across versions.
-usage: validate_theme_json.py <theme.json> <schema7.2.json> [<schema7.1.json>] [<trunk.json>]
+usage: validate_theme_json.py <theme.json> <schema7.2.json> <schema7.1.json> <trunk.json>   (report, always exit 0)
+       validate_theme_json.py --check <schema.json> <file.json>...                         (CI: exit 1 on any error)
 Schemas come from raw.githubusercontent.com/WordPress/gutenberg/<wp/7.2|wp/7.1|trunk>/schemas/json/theme.json
 (schemas.wp.org itself is blocked from the sandbox)."""
 import json, sys
 from jsonschema import Draft7Validator
+if len(sys.argv) > 1 and sys.argv[1] == '--check':
+    if len(sys.argv) < 4: sys.exit(__doc__)
+    v = Draft7Validator(json.load(open(sys.argv[2]))); bad = 0
+    for f in sys.argv[3:]:
+        errs = sorted(v.iter_errors(json.load(open(f))), key=lambda e: list(map(str, e.path)))
+        print(f'{"FAIL" if errs else "PASS"}  {f}: {len(errs)} schema error(s)')
+        for e in errs: print('     ', '/'.join(map(str, e.path)) or '(root)', '->', e.message[:300])
+        bad += bool(errs)
+    sys.exit(1 if bad else 0)
+if len(sys.argv) < 5: sys.exit(__doc__)
 tj = json.load(open(sys.argv[1]))
 def flatten(schema, node, prefix=''):
     """leaf property paths below settings (resolving $ref), dotted."""

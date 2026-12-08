@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Theme-lifecycle scenarios against a running fixture site.
 #   tests/wp-compat/upgrade/lifecycle.sh <port> <workdir>      (site started by tests/wp-compat/site.sh start <ver> <port> <workdir>)
-# Prints "PASS|BUG <scenario>: detail". Mutates the site (run on a throwaway fixture). Needs NODE_PATH to contain playwright.
+# Prints "PASS|BUG <scenario>: detail". Mutates the site (run on a throwaway fixture). Playwright: see ../README.md.
 set -uo pipefail
 PORT=$1; WD=$2; B=http://localhost:$PORT; HERE="$(cd "$(dirname "$0")" && pwd)"
+export WPC_PLAYWRIGHT="$HERE/../playwright.cjs"   # node -e snippets: require(process.env.WPC_PLAYWRIGHT)
 W=(php "$WD/wp-cli.phar" --allow-root --path="$WD/wordpress")
 ver=$("${W[@]}" core version)
 res() { printf '%-4s [WP %s] %s\n' "$1" "$ver" "$2"; }
@@ -86,7 +87,7 @@ adm activate abra >/dev/null
 adm activate twentytwentyfive >/dev/null
 (cd "$WD/wordpress/wp-content/themes" && rm -f "$WD/abra-reinstall.zip" && zip -qr "$WD/abra-reinstall.zip" abra)
 del=$(node -e '
-const { chromium } = require("playwright"); (async () => { const [base]=process.argv.slice(1); const b=await chromium.launch(); const p=await b.newPage();
+const { chromium } = require(process.env.WPC_PLAYWRIGHT); (async () => { const [base]=process.argv.slice(1); const b=await chromium.launch(); const p=await b.newPage();
  await p.goto(base+"/wp-login.php"); await p.fill("#user_login","admin"); await p.fill("#user_pass","admin"); await Promise.all([p.waitForNavigation(),p.click("#wp-submit")]);
  await p.goto(base+"/wp-admin/themes.php?theme=abra"); p.on("dialog", d => d.accept());
  await p.click(".theme-overlay .delete-theme"); await p.waitForTimeout(4000); console.log("deleted-ui", await p.evaluate(() => !document.querySelector("[data-slug=abra]"))); await b.close(); })();' "$B" 2>&1 | grep -v TUNNEL)
@@ -96,7 +97,7 @@ adm activate abra >/dev/null
 [ "$(ev 'echo (get_option("abra_setup_complete")?1:0),(get_option("abra_child_dismissed")?1:0),(get_transient("abra_setup_needed")?1:0);')" = "001" ] && res PASS "H3 reinstall + activate: setup state cleared, setup prompt offered again" || res BUG "H3 after reinstall: complete,dismissed,needed=$(ev 'echo (get_option("abra_setup_complete")?1:0),(get_option("abra_child_dismissed")?1:0),(get_transient("abra_setup_needed")?1:0);')"
 node "$HERE/admin.js" "$B" get /wp-admin/index.php >/dev/null
 o=$(node -e '
-const { chromium } = require("playwright"); (async () => { const [base]=process.argv.slice(1); const b=await chromium.launch(); const p=await b.newPage();
+const { chromium } = require(process.env.WPC_PLAYWRIGHT); (async () => { const [base]=process.argv.slice(1); const b=await chromium.launch(); const p=await b.newPage();
  await p.goto(base+"/wp-login.php"); await p.fill("#user_login","admin"); await p.fill("#user_pass","admin"); await Promise.all([p.waitForNavigation(),p.click("#wp-submit")]);
  await p.goto(base+"/wp-admin/index.php"); console.log(/Set up your project/.test(await p.content()), !!(await p.$("#abra-child-notice"))); await b.close(); })();' "$B" 2>&1 | grep -v TUNNEL)
 [ "$o" = "true true" ] && res PASS "H4 dashboard shows the setup prompt and child-theme notice again" || res BUG "H4 dashboard prompts: $o"

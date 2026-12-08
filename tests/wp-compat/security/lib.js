@@ -1,10 +1,13 @@
 // Shared helpers for the Abra security tests. Usage: require('./lib')
-// Env: B (base url, default http://localhost:8161), W (workdir with wp-cli.phar + wordpress/)
-const { request } = require('playwright');
+// Env: B (base url, default http://localhost:8161), W (site workdir with wp-cli.phar + wordpress/, default
+// <os tmpdir>/abra-security/w1). run-all.sh sets both.
+const { request } = require('../playwright.cjs');
 const { execFileSync, spawnSync } = require('child_process');
 const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const B = process.env.B || 'http://localhost:8161';
-const W = process.env.W || '/tmp/claude-0/s/357638197649/scratchpad/security/w1';
+const W = process.env.W || path.join(os.tmpdir(), 'abra-security', 'w1');
 const WP = `${W}/wordpress`;
 const THEMES = `${WP}/wp-content/themes`;
 

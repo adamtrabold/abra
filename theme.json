@@ -1,5 +1,5 @@
 {
-    "$schema": "https://schemas.wp.org/trunk/theme.json",
+    "$schema": "https://schemas.wp.org/wp/7.2/theme.json",
     "version": 3,
 
     "settings": {
@@ -44,7 +44,7 @@
             "heading": true,
             "button": true,
             "caption": true,
-            "link": false,
+            "link": true,
             "custom": false,
             "customGradient": false,
             "customDuotone": false,
@@ -86,7 +86,6 @@
             "padding": false,
             "customSpacingSize": false,
             "defaultSpacingSizes": false,
-            "spacingScale": { "steps": 0 },
             "spacingSizes": [],
             "units": ["px", "em", "rem", "vh", "vw", "%"]
         },
@@ -146,10 +145,6 @@
 
     "styles": {
 
-        "spacing": {
-            "blockGap": "0"
-        },
-
         "elements": {
             "button": {
                 "color": {
@@ -181,54 +176,17 @@
         },
 
         "blocks": {
-            "core/button": {
-                "variations": {
-                    "outline": {
-                        "border": {
-                            "width": "",
-                            "style": "",
-                            "color": ""
-                        },
-                        "color": {
-                            "text": "",
-                            "gradient": ""
-                        },
-                        "spacing": {
-                            "padding": {
-                                "top": "",
-                                "right": "",
-                                "bottom": "",
-                                "left": ""
-                            }
-                        }
-                    }
-                }
-            },
             "core/pullquote": {
                 "typography": {
                     "fontSize": "",
                     "lineHeight": ""
-                }
-            },
-            "core/site-logo": {
-                "variations": {
-                    "rounded": {
-                        "border": {
-                            "radius": ""
-                        }
-                    }
                 }
             }
         }
     },
 
     "customTemplates": [
-        { "name": "index",         "title": "Blog Index",      "postTypes": ["post"] },
-        { "name": "single",        "title": "Single Post",     "postTypes": ["post"] },
-        { "name": "page",          "title": "Page",            "postTypes": ["page"] },
-        { "name": "archive",       "title": "Archive" },
-        { "name": "404",           "title": "404" },
-        { "name": "design-system", "title": "Design System",   "postTypes": ["page"] }
+        { "name": "design-system", "title": "Design System", "postTypes": [] }
     ],
 
     "templateParts": [

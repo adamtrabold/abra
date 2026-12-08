@@ -1,5 +1,5 @@
 // usage: node submenu.js <baseUrl> <label> <outDir> [rtl]   does the (nested) submenu open inside the viewport? + screenshot
-const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const { chromium } = require('../playwright.cjs');
 const [B, label, out, rtl] = process.argv.slice(2);
 (async () => {
   const browser = await chromium.launch();

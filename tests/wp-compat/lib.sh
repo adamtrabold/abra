@@ -21,7 +21,7 @@ wpc_fetch() {
 	local url="$1" dest="$2" cache="${WPC_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/abra-wp-compat}" key
 	if [[ "$cache" == off ]]; then curl -fsSL -o "$dest" "$url"; return; fi
 	key="$(basename "$url")"; [[ "${3:-}" == daily ]] && key="$(date -u +%Y%m%d)-$(printf '%s' "$url" | cksum | cut -d' ' -f1)-$key"
-	mkdir -p "$cache"
+	mkdir -p "$cache"; find "$cache" -maxdepth 1 -name '20[0-9]*-*' -mtime +1 -delete 2>/dev/null || true   # old daily files
 	if [[ ! -s "$cache/$key" ]]; then curl -fsSL -o "$cache/$key.part" "$url" && mv "$cache/$key.part" "$cache/$key"; fi
 	cp "$cache/$key" "$dest"
 }

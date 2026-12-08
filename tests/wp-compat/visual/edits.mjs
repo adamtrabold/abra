@@ -1,6 +1,6 @@
 // Abra admin-edit regression test: do edits made in WordPress admin actually show?
 //
-//   node edits.mjs --versions 7.2 --out /tmp/edits [--port 8111] [--no-control] [--keep-running]
+//   node edits.mjs --versions 7.2 --out /tmp/edits [--port 8112] [--no-control] [--keep-running]
 //
 // For each WordPress version it boots the seeded fixture site (../site.sh), then turns the site's copy of Abra
 // (never the repo) into a "designer has started" scenario: a small palette, two font sizes, a font family, a spacing
@@ -13,12 +13,16 @@
 //   - A template edit (single: Post Title colour and size) and a template-part edit (footer: Site Title colour).
 // Each edit is asserted three ways: it saved (read back over REST), the front end's computed style shows it, and the
 // editor canvas (post editor iframe; Site Editor iframe for the template checks) shows the same value.
+// Abra's own baseline is checked the same way (front end and editor must agree), e.g. the navigation submenu reset.
 // Unless --no-control is given, it then empties Abra's CSS in the site copy (blocks.css, global.css, editor.css) and
 // measures again: the "control" tells whether a failure is Abra's (passes without Abra's CSS) or WordPress's own
 // (fails either way).
+// Last, the child-theme path designers are told to use: it generates a child with abra_generate_child() (as the
+// setup page does), activates it, adds rules to the child's assets/css/blocks.css and global.css, and asserts they
+// apply on the front end, in the post editor canvas and in the Site Editor canvas (where = child / child-tpl).
 // Exit 1 if any edit fails because of Abra or fails to save, unless it is listed in KNOWN below (reported, with the
 // reason, but not failing). Failures WordPress itself causes are reported but don't fail the run. 2 = usage/infra.
-// Runtime: about 30-40 seconds per version once WordPress is downloaded.
+// Runtime: about a minute per version once WordPress is downloaded.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -30,12 +34,12 @@ const require = createRequire(import.meta.url);
 const SITE_SH = path.resolve(HERE, '..', 'site.sh');
 const THEME_JSON = path.resolve(HERE, '..', '..', '..', 'theme.json');
 const die = (m) => { console.error(m); process.exit(2); };
-const argv = process.argv.slice(2); const opt = { port: '8111' }; const flags = new Set();
+const argv = process.argv.slice(2); const opt = { port: '8112' }; const flags = new Set();
 for (let i = 0; i < argv.length; i++) { const k = argv[i].slice(2); if (['no-control', 'keep-running'].includes(k)) flags.add(k); else opt[k] = argv[++i]; }
-if (!opt.versions || !opt.out) die('usage: node edits.mjs --versions 7.2 --out <dir> [--port 8111] [--no-control] [--keep-running]');
+if (!opt.versions || !opt.out) die('usage: node edits.mjs --versions 7.2 --out <dir> [--port 8112] [--no-control] [--keep-running]');
 const OUT = path.resolve(opt.out); const PORT = Number(opt.port); const BASE = `http://localhost:${PORT}`;
 const versions = opt.versions.split(',').map(s => s.trim());
-function loadPlaywright() { for (const t of ['playwright', '/opt/node-tools/node_modules/playwright']) { try { return require(t); } catch { /* next */ } } die('Playwright not found'); }
+const loadPlaywright = () => require('../playwright.cjs'); // the shared resolver (README.md: Playwright)
 const { chromium } = loadPlaywright();
 const sh = (...a) => execFileSync(a[0], a.slice(1), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
@@ -64,7 +68,7 @@ const GS = {
 		'core/pullquote': { color: { text: v('accent') }, typography: { fontSize: 'var(--wp--preset--font-size--large)' }, spacing: { padding: PAD } },
 		'core/table': { border: { width: '2px', style: 'solid', color: v('accent') }, color: { background: v('paper') } },
 		'core/cover': { color: { text: v('accent') }, spacing: { padding: PAD } },
-		'core/navigation': { typography: { fontSize: 'var(--wp--preset--font-size--large)' } },
+		'core/navigation': { typography: { fontSize: 'var(--wp--preset--font-size--large)' }, color: { text: v('sky') } },
 		'core/search': { border: { width: '2px', style: 'solid', color: v('accent') }, color: { background: v('paper') } },
 		'core/code': { color: { background: v('paper') }, spacing: { padding: PAD }, typography: { fontFamily: 'var(--wp--preset--font-family--serif)' } },
 		'core/list': { color: { text: v('sky') }, spacing: { padding: { left: S30 } } },
@@ -95,6 +99,7 @@ const CHECKS = [
 	['GS Cover: padding', 'post', '.t-gs-cover', 'padding-top', px(24), ['blocks', 'core/cover', 'spacing', 'padding', 'top']],
 	['GS Cover: text colour', 'post', '.t-gs-cover p', 'color', RGB.accent, ['blocks', 'core/cover', 'color', 'text']],
 	['GS Navigation: font size', 'post', '.t-gs-nav .wp-block-navigation-item__content', 'font-size', px(28), ['blocks', 'core/navigation', 'typography', 'fontSize']],
+	['GS Navigation: text colour', 'post', '.t-gs-nav .wp-block-navigation-item__content', 'color', RGB.sky, ['blocks', 'core/navigation', 'color', 'text']],
 	['GS Search: input border', 'post', '.t-gs-search .wp-block-search__input', 'border-top-width', px(2), ['blocks', 'core/search', 'border', 'width']],
 	['GS Search: button background', 'post', '.t-gs-search .wp-block-search__button', 'background-color', RGB.paper, ['blocks', 'core/search', 'color', 'background']],
 	['GS Code: background', 'post', '.t-gs-code', 'background-color', RGB.paper, ['blocks', 'core/code', 'color', 'background']],
@@ -138,11 +143,27 @@ const CHECKS = [
 	['Baseline: table cell padding (blocks.css)', 'post', '.t-gs-table td', 'padding-top', px(1), null],
 	['Baseline: pullquote text-align (blocks.css)', 'post', '.t-gs-pullquote', 'text-align', 'start', null],
 	['Baseline: search input padding (blocks.css)', 'post', '.t-gs-search .wp-block-search__input', 'padding-top', px(1), null],
+	// Navigation submenu: core paints it white with a 1px border when the menu has no colours; Abra resets that.
+	// Front end and editor must show the same (transparent, no border).
+	['Baseline: nav submenu background', 'post', '.t-sub-nav .wp-block-navigation__submenu-container', 'background-color', 'rgba(0, 0, 0, 0)', null],
+	['Baseline: nav submenu border', 'post', '.t-sub-nav .wp-block-navigation__submenu-container', 'border-top-width', px(0), null],
 	['Template: Post Title colour', 'tpl', '.t-tpl-title', 'color', RGB.accent, 't-tpl-title'],
 	['Template: Post Title font size', 'tpl', '.t-tpl-title', 'font-size', px(28), 't-tpl-title'],
 	['Template part: Site Title colour', 'tpl', '.t-part-site', 'color', RGB.sky, 't-part-site'],
 	['Template part: Site Title link colour', 'tpl', '.t-part-site a', 'color', RGB.sky, 't-part-site'],
+	// Child theme (CHILD_CSS below). No control: the rules are the child's own CSS.
+	['Child blocks.css: new rule', 'child', '.t-gs-p', 'letter-spacing', px(7), null],
+	['Child blocks.css: overrides an Abra baseline', 'child', '.t-gs-table td', 'padding-top', px(9), null],
+	['Child global.css: new rule', 'child', '.t-gs-h', 'word-spacing', px(11), null],
+	['Child blocks.css: Site Editor canvas', 'child-tpl', '.wp-block-post-title', 'letter-spacing', px(7), null],
 ];
+const CHILD = 'abra-edits-child';
+const CHILD_CSS = {
+	'blocks.css': '\n/* edits.mjs child-theme scenario */\n.t-gs-p, .wp-block-post-title { letter-spacing: 7px; }\n'
+		+ '/* Same selector as Abra\'s blocks.css: the child loads later, so it wins (child DESIGN.md). */\n.wp-block-table td,\n.wp-block-table th { padding: 9px; }\n',
+	'global.css': '\n/* edits.mjs child-theme scenario */\n.t-gs-h { word-spacing: 11px; }\n',
+};
+const isChild = (c) => c[1].startsWith('child');
 
 // Blocks for the test post, built in the editor (so the markup is what the editor itself saves).
 const POST_BLOCKS = String.raw`(() => {
@@ -158,6 +179,7 @@ const POST_BLOCKS = String.raw`(() => {
 		c('core/table', { className: 't-gs-table', ...cells }),
 		c('core/cover', { className: 't-gs-cover', url: img, dimRatio: 50 }, [c('core/paragraph', { content: 'Plain cover' })]),
 		c('core/navigation', { className: 't-gs-nav' }, [c('core/navigation-link', { label: 'Plain nav', url: '#' })]),
+		c('core/navigation', { className: 't-sub-nav', overlayMenu: 'never' }, [c('core/navigation-submenu', { label: 'Sub parent', url: '#' }, [c('core/navigation-link', { label: 'Sub child', url: '#' })])]),
 		c('core/search', { className: 't-gs-search', label: 'Search', buttonText: 'Search' }),
 		c('core/code', { className: 't-gs-code', content: 'plain()' }),
 		c('core/list', { className: 't-gs-list' }, [c('core/list-item', { content: 'Plain item' })]),
@@ -203,6 +225,7 @@ async function canvas(page) {
 
 async function runVersion(ver) {
 	const work = path.join(OUT, ver, '_work'); fs.mkdirSync(path.dirname(work), { recursive: true });
+	const wp = (...a) => sh('php', path.join(work, 'wp-cli.phar'), '--allow-root', `--path=${path.join(work, 'wordpress')}`, ...a);
 	try { sh(SITE_SH, 'stop', work); } catch { /* */ }
 	console.log(`[${ver}] starting WordPress on :${PORT}`);
 	sh(SITE_SH, 'start', ver, String(PORT), work);
@@ -269,7 +292,7 @@ async function runVersion(ver) {
 
 		const measureAll = async (frontKey, editorKey) => {
 			await page.goto(post.link); await page.waitForLoadState('load');
-			Object.assign(res[frontKey], Object.fromEntries(await measure(page.mainFrame(), CHECKS)));
+			Object.assign(res[frontKey], Object.fromEntries(await measure(page.mainFrame(), CHECKS.filter(c => !isChild(c)))));
 			await page.goto(`${BASE}/wp-admin/post.php?post=${post.id}&action=edit`);
 			const f = await canvas(page);
 			Object.assign(res[editorKey], Object.fromEntries(await measure(f, CHECKS.filter(c => c[1] === 'post'))));
@@ -279,9 +302,28 @@ async function runVersion(ver) {
 		};
 		await measureAll('front', 'editor');
 		if (!flags.has('no-control')) {
-			for (const f of ['blocks.css', 'global.css', 'editor.css']) fs.writeFileSync(path.join(themeDir, 'assets', 'css', f), '/* emptied by edits.mjs control run */\n');
+			const saved = {};
+			for (const f of ['blocks.css', 'global.css', 'editor.css']) {
+				const file = path.join(themeDir, 'assets', 'css', f); saved[file] = fs.readFileSync(file);
+				fs.writeFileSync(file, '/* emptied by edits.mjs control run */\n');
+			}
 			await measureAll('controlFront', 'controlEditor');
+			for (const [file, buf] of Object.entries(saved)) fs.writeFileSync(file, buf);
 		}
+
+		// 4. Child theme: generated the way the setup page does it, then the designer's CSS goes in the child.
+		const gen = wp('eval', `$r = function_exists('abra_generate_child') ? abra_generate_child('${CHILD}', 'Abra Edits Child') : new WP_Error('x', 'abra_generate_child() missing'); echo is_wp_error($r) ? 'ERROR ' . $r->get_error_message() : 'OK';`).trim();
+		if (!gen.endsWith('OK')) throw new Error(`child theme generation failed: ${gen}`);
+		wp('theme', 'activate', CHILD);
+		const childCss = path.join(path.dirname(themeDir), CHILD, 'assets', 'css'); fs.mkdirSync(childCss, { recursive: true });
+		for (const [f, css] of Object.entries(CHILD_CSS)) fs.appendFileSync(path.join(childCss, f), css);
+		await page.goto(post.link); await page.waitForLoadState('load');
+		Object.assign(res.front, Object.fromEntries(await measure(page.mainFrame(), CHECKS.filter(isChild))));
+		await page.goto(`${BASE}/wp-admin/post.php?post=${post.id}&action=edit`);
+		Object.assign(res.editor, Object.fromEntries(await measure(await canvas(page), CHECKS.filter(c => c[1] === 'child'))));
+		await page.goto(`${BASE}/wp-admin/site-editor.php?postType=wp_template&postId=${encodeURIComponent(`${CHILD}//single`)}&canvas=edit`);
+		const f3 = await canvas(page); await f3.waitForSelector('.wp-block-post-title', { timeout: 30000 }).catch(() => {});
+		Object.assign(res.editor, Object.fromEntries(await measure(f3, CHECKS.filter(c => c[1] === 'child-tpl'))));
 		res.post = post; res.errors = [...new Set(errors)];
 	} finally { await browser.close(); if (!flags.has('keep-running')) { try { sh(SITE_SH, 'stop', work); } catch { /* */ } } }
 	return res;

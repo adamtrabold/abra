@@ -1,5 +1,5 @@
 // usage: node emulate.js <baseUrl> <label> <outDir>  reduced-motion / forced-colors / print / dark-scheme / 200% zoom sanity
-const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const { chromium } = require('../playwright.cjs');
 const fs = require('fs'); const [B, label, out] = process.argv.slice(2);
 (async () => {
   const browser = await chromium.launch();

@@ -1,6 +1,6 @@
 // usage: node axe-structure.js <baseUrl> <label> <outDir>
 // axe-core (desktop+mobile, nav submenu open, logged-in design-system) + structure checks + runtime health.
-const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const { chromium } = require('../playwright.cjs');
 const fs = require('fs'), path = require('path');
 const urls = require('./urls');
 const [B, label, out] = process.argv.slice(2);

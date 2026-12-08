@@ -1,5 +1,5 @@
 // node shoot.js <baseUrl> <outDir> [paths...]  -- full-page screenshots + collects console errors / PHP notices in HTML
-const { chromium } = require('playwright');
+const { chromium } = require('../playwright.cjs');
 const fs = require('fs');
 (async () => {
   const [base, out, ...paths] = process.argv.slice(2);

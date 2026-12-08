@@ -1,7 +1,9 @@
 /**
  * Removes core block style variations from the editor's Styles panel.
  * See functions.php section 4: the list (window.abraRemovedBlockStyles) is
- * defined there, so PHP and the editor stay in sync. Edit it there, not here.
+ * printed there from abra_removed_block_styles(), after the
+ * 'abra_removed_block_styles' filter, so PHP and the editor stay in sync.
+ * Change the list there (or filter it from a child theme), not here.
  */
 ( function ( blocks, domReady, hooks ) {
 	var remove = window.abraRemovedBlockStyles || {};
