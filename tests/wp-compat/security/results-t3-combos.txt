@@ -1,0 +1,40 @@
+
+== child=false pages=false ds=false  ds_template_meta=none
+run1: http=302 show_on_front=posts page_on_front=0 page_for_posts=0 permalink_structure= blog_public=0 stylesheet=abra template=abra abra_setup_complete=1 pages=[about,publish | careers,publish | contact,publish | kitchen-sink,publish | services,publish | team,publish] dirs=
+   other option changes: none
+run2: http=302 show_on_front=posts page_on_front=0 page_for_posts=0 permalink_structure= blog_public=0 stylesheet=abra template=abra abra_setup_complete=1 pages=[about,publish | careers,publish | contact,publish | kitchen-sink,publish | services,publish | team,publish] dirs=
+
+== child=true pages=false ds=false  ds_template_meta=none
+run1: http=302 show_on_front=posts page_on_front=0 page_for_posts=0 permalink_structure= blog_public=0 stylesheet=combo-proj template=abra abra_setup_complete=1 pages=[about,publish | careers,publish | contact,publish | kitchen-sink,publish | services,publish | team,publish] dirs=combo-proj
+   other option changes: current_theme,theme_mods_combo-proj
+run2: http=302 show_on_front=posts page_on_front=0 page_for_posts=0 permalink_structure= blog_public=0 stylesheet=combo-proj template=abra abra_setup_complete=1 pages=[about,publish | careers,publish | contact,publish | kitchen-sink,publish | services,publish | team,publish] dirs=combo-proj
+
+== child=false pages=true ds=false  ds_template_meta=none
+run1: http=302 show_on_front=page page_on_front=51 page_for_posts=52 permalink_structure=/%postname%/ blog_public=0 stylesheet=abra template=abra abra_setup_complete=1 pages=[about,publish | blog,publish | careers,publish | contact,publish | home,publish | kitchen-sink,publish | services,publish | team,publish] dirs=
+   other option changes: rewrite_rules
+run2: http=302 show_on_front=page page_on_front=51 page_for_posts=52 permalink_structure=/%postname%/ blog_public=0 stylesheet=abra template=abra abra_setup_complete=1 pages=[about,publish | blog,publish | careers,publish | contact,publish | home,publish | kitchen-sink,publish | services,publish | team,publish] dirs=
+
+== child=true pages=true ds=false  ds_template_meta=none
+run1: http=302 show_on_front=page page_on_front=53 page_for_posts=54 permalink_structure=/%postname%/ blog_public=0 stylesheet=combo-proj template=abra abra_setup_complete=1 pages=[about,publish | blog,publish | careers,publish | contact,publish | home,publish | kitchen-sink,publish | services,publish | team,publish] dirs=combo-proj
+   other option changes: current_theme,rewrite_rules,theme_mods_combo-proj
+run2: http=302 show_on_front=page page_on_front=53 page_for_posts=54 permalink_structure=/%postname%/ blog_public=0 stylesheet=combo-proj template=abra abra_setup_complete=1 pages=[about,publish | blog,publish | careers,publish | contact,publish | home,publish | kitchen-sink,publish | services,publish | team,publish] dirs=combo-proj
+
+== child=false pages=false ds=true  ds_template_meta=design-system status=private
+run1: http=302 show_on_front=posts page_on_front=0 page_for_posts=0 permalink_structure= blog_public=0 stylesheet=abra template=abra abra_setup_complete=1 pages=[about,publish | abra-design-system,private | careers,publish | contact,publish | kitchen-sink,publish | services,publish | team,publish] dirs=
+   other option changes: none
+run2: http=302 show_on_front=posts page_on_front=0 page_for_posts=0 permalink_structure= blog_public=0 stylesheet=abra template=abra abra_setup_complete=1 pages=[about,publish | abra-design-system,private | careers,publish | contact,publish | kitchen-sink,publish | services,publish | team,publish] dirs=
+
+== child=true pages=false ds=true  ds_template_meta=design-system status=private
+run1: http=302 show_on_front=posts page_on_front=0 page_for_posts=0 permalink_structure= blog_public=0 stylesheet=combo-proj template=abra abra_setup_complete=1 pages=[about,publish | abra-design-system,private | careers,publish | contact,publish | kitchen-sink,publish | services,publish | team,publish] dirs=combo-proj
+   other option changes: current_theme,theme_mods_combo-proj
+run2: http=302 show_on_front=posts page_on_front=0 page_for_posts=0 permalink_structure= blog_public=0 stylesheet=combo-proj template=abra abra_setup_complete=1 pages=[about,publish | abra-design-system,private | careers,publish | contact,publish | kitchen-sink,publish | services,publish | team,publish] dirs=combo-proj
+
+== child=false pages=true ds=true  ds_template_meta=design-system status=private
+run1: http=302 show_on_front=page page_on_front=57 page_for_posts=58 permalink_structure=/%postname%/ blog_public=0 stylesheet=abra template=abra abra_setup_complete=1 pages=[about,publish | abra-design-system,private | blog,publish | careers,publish | contact,publish | home,publish | kitchen-sink,publish | services,publish | team,publish] dirs=
+   other option changes: rewrite_rules
+run2: http=302 show_on_front=page page_on_front=57 page_for_posts=58 permalink_structure=/%postname%/ blog_public=0 stylesheet=abra template=abra abra_setup_complete=1 pages=[about,publish | abra-design-system,private | blog,publish | careers,publish | contact,publish | home,publish | kitchen-sink,publish | services,publish | team,publish] dirs=
+
+== child=true pages=true ds=true  ds_template_meta=design-system status=private
+run1: http=302 show_on_front=page page_on_front=60 page_for_posts=61 permalink_structure=/%postname%/ blog_public=0 stylesheet=combo-proj template=abra abra_setup_complete=1 pages=[about,publish | abra-design-system,private | blog,publish | careers,publish | contact,publish | home,publish | kitchen-sink,publish | services,publish | team,publish] dirs=combo-proj
+   other option changes: current_theme,rewrite_rules,theme_mods_combo-proj
+run2: http=302 show_on_front=page page_on_front=60 page_for_posts=61 permalink_structure=/%postname%/ blog_public=0 stylesheet=combo-proj template=abra abra_setup_complete=1 pages=[about,publish | abra-design-system,private | blog,publish | careers,publish | contact,publish | home,publish | kitchen-sink,publish | services,publish | team,publish] dirs=combo-proj

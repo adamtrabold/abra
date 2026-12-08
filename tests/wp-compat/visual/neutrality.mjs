@@ -69,9 +69,11 @@ function declNames(prop) {
 	if (prop === 'overflow-wrap') n.add('word-wrap');
 	return n;
 }
-const LAYOUT_PROPS = new Set(['display', 'position', 'float', 'row-gap', 'column-gap', 'flex-direction', 'flex-wrap', 'justify-content', 'align-items', 'max-width', 'min-width', 'overflow-x', 'box-sizing', 'margin-left', 'margin-right', 'padding-left', 'padding-right', 'text-align']);
+const LAYOUT_PROPS = new Set(['display', 'position', 'float', 'row-gap', 'column-gap', 'flex-direction', 'flex-wrap', 'justify-content', 'align-items', 'max-width', 'min-width', 'overflow-x', 'box-sizing', 'margin-left', 'margin-right', 'padding-left', 'padding-right']);
+const SIDE_PROPS = new Set(['margin-left', 'margin-right', 'padding-left', 'padding-right']);
+const SIDE_SEL = /is-layout-|wp-container-|\.align(wide|full|left|right|center)\b|has-global-padding|screen-reader-text|skip-link/;
 const STRUCT_SEL = /is-layout-|wp-container-|\.align(wide|full|left|right|center)\b|has-global-padding|wp-site-blocks|screen-reader-text|skip-link|wp-block-(columns|column|group|media-text|gallery|buttons|post-template|navigation|query)(?![\w-])|wp-block-navigation__|has-child|\.items-justified|\.is-(vertical|content-justification|nowrap)/;
-const bucketOf = (selector, prop, kind) => (kind !== 'style-attr' && STRUCT_SEL.test(selector) && LAYOUT_PROPS.has(prop)) ? 'A' : 'B';
+const bucketOf = (selector, prop, kind) => (kind !== 'style-attr' && STRUCT_SEL.test(selector) && LAYOUT_PROPS.has(prop) && (!SIDE_PROPS.has(prop) || SIDE_SEL.test(selector))) ? 'A' : 'B';
 
 async function analysePage(page, ctx, p) {
 	const cdp = await ctx.newCDPSession(page);
@@ -88,6 +90,24 @@ async function analysePage(page, ctx, p) {
 		}); return o;
 	}, PROPS);
 	const live = await dump();
+	// static surface: default presets emitted by global styles + WP rules that match nothing on this page (unexercised blocks)
+	const surface = await page.evaluate(() => {
+		const out = { presetVars: {}, presetClasses: [], unexercised: {} };
+		const strip = sel => sel.replace(/::[\w-]+(\([^)]*\))?/g, '').replace(/:(hover|focus|active|focus-visible|focus-within|visited|target)\b/g, '');
+		const walk = (rules, src) => { for (const r of rules) {
+			if (r.cssRules && !(r instanceof CSSStyleRule)) { walk(r.cssRules, src); continue; }
+			if (!(r instanceof CSSStyleRule)) continue;
+			if (src === 'global-styles-inline-css') {
+				if (r.selectorText === ':root') for (const n of r.style) { const m = /^--wp--preset--([a-z-]+?)--/.exec(n); if (m) out.presetVars[m[1]] = (out.presetVars[m[1]] || 0) + 1; }
+				else if (/^\.has-[\w-]+$/.test(r.selectorText)) out.presetClasses.push(r.selectorText);
+			}
+			let hit = false; try { hit = !!document.querySelector(strip(r.selectorText)); } catch { hit = true; }
+			if (!hit) { const props = [...r.style].filter(n => !n.startsWith('--')); if (props.length) (out.unexercised[src] ||= []).push(r.selectorText.slice(0, 100) + ' { ' + props.slice(0, 6).join(', ') + ' }'); }
+		} };
+		for (const s of document.styleSheets) { const id = s.ownerNode && s.ownerNode.id || ''; const href = s.href || ''; if (id.startsWith('abra-') || href.includes('/themes/abra/')) continue;
+			let rules; try { rules = s.cssRules; } catch { continue; } walk(rules, (href ? href.replace(/^https?:\/\/[^/]+\//, '').replace(/\?.*/, '') : id)); }
+		return out;
+	});
 	// reference: only Abra's own sheets, no style attributes
 	const state = await page.evaluate(() => {
 		const saved = []; let off = 0;
@@ -143,7 +163,7 @@ async function analysePage(page, ctx, p) {
 		}
 	}
 	await cdp.detach();
-	return { page: p.id, elementsCompared: Object.keys(live).length, disabledSheets: state.disabled, styleAttrs: state.styleAttrs, differingProps: total, consequentialOnly: consequential, leaks };
+	return { page: p.id, surface, elementsCompared: Object.keys(live).length, disabledSheets: state.disabled, styleAttrs: state.styleAttrs, differingProps: total, consequentialOnly: consequential, leaks };
 }
 
 async function runVersion(v) {
@@ -176,7 +196,10 @@ async function runVersion(v) {
 		e.blocks.add(l.block); e.pages.add(l.page); e.elements += l.elements; agg.set(k, e);
 	}
 	const list = [...agg.values()].map(e => ({ ...e, blocks: [...e.blocks].sort(), pages: [...e.pages].sort() }));
-	const res = { version: v, pages: pages.map(({ leaks, ...r }) => r), rules: list };
+	const pv = {}, pc = new Set(), un = {};
+	for (const pg of pages) { if (!pg.surface) continue; for (const [k, n] of Object.entries(pg.surface.presetVars)) pv[k] = Math.max(pv[k] || 0, n); pg.surface.presetClasses.forEach(c => pc.add(c)); for (const [src, arr] of Object.entries(pg.surface.unexercised)) (un[src] ||= new Set()); for (const [src, arr] of Object.entries(pg.surface.unexercised)) arr.forEach(x => un[src].add(x)); }
+	const surface = { presetVarsByGroup: pv, presetClasses: [...pc].sort(), unexercisedRules: Object.fromEntries(Object.entries(un).map(([k, v]) => [k, [...v]])) };
+	const res = { version: v, surface, pages: pages.map(({ leaks, surface: _s, ...r }) => r), rules: list };
 	fs.mkdirSync(path.join(OUT, v), { recursive: true }); fs.writeFileSync(path.join(OUT, v, 'neutrality.json'), JSON.stringify(res, null, 1));
 	console.log(`[${v}] ${list.filter(r => r.bucket === 'B').length} bucket-B rule/property leaks, ${list.filter(r => r.bucket === 'A').length} bucket-A`);
 	return res;
@@ -202,6 +225,11 @@ const key = r => [r.selector, r.property, r.declared].join('|');
 	const Bl = last.rules.filter(r => r.bucket === 'B').sort(sortR);
 	L.push('', `## Bucket B: leaks in WP ${last.version} (${Bl.filter(r => !r.allowlisted).length} not allowlisted)`, ''); table(Bl, true);
 	L.push(`## Bucket A: structural layout rules Abra keeps (WP ${last.version})`, ''); table(last.rules.filter(r => r.bucket === 'A').sort(sortR), false);
+	L.push(`## Default presets still emitted by global styles (inert until a has-*/var() is used; theme.json sets default*: false)`, '');
+	for (const r of results) L.push(`- WP ${r.version}: preset custom properties by group ${JSON.stringify(r.surface.presetVarsByGroup)}; ${r.surface.presetClasses.length} utility classes (e.g. ${r.surface.presetClasses.filter(c => /shadow|font-size/.test(c)).slice(0, 8).join(' ')})`);
+	const newCls = last.surface.presetClasses.filter(c => others.every(o => !o.surface.presetClasses.includes(c))); L.push('', `New utility classes in ${last.version} vs ${others.map(o => o.version).join('/')}: ${newCls.join(' ') || 'none'}`, '');
+	L.push(`## WP rules on this site's pages that match no element (unexercised new/optional surface; decorative candidates), WP ${last.version}`, '');
+	for (const [src, arr] of Object.entries(last.surface.unexercisedRules)) { const prev = others.map(o => new Set(o.surface.unexercisedRules[src] || [])); const fresh = arr.filter(x => prev.every(p => !p.has(x))); L.push(`- ${src}: ${arr.length} rules (${fresh.length} not present in ${others.map(o => o.version).join('/')}); e.g. ${arr.slice(0, 3).map(x => '\`' + x + '\`').join(' ; ')}`); }
 	fs.writeFileSync(path.join(OUT, 'neutrality.md'), L.join('\n'));
 	const bad = last.rules.filter(r => r.bucket === 'B' && !r.allowlisted && r.kind !== 'style-attr');
 	if (bad.length) { console.error(`FAIL: ${bad.length} bucket-B leak(s) not in allowlist (see ${path.join(OUT, 'neutrality.md')})`); process.exit(1); }

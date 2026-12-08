@@ -7,8 +7,8 @@ const { chromium } = require('playwright');
   const [base, cmd, arg, arg2] = process.argv.slice(2);
   const b = await chromium.launch(); const ctx = await b.newContext(); const p = await ctx.newPage();
   const errs = []; p.on('console', m => m.type()==='error' && errs.push(m.text())); p.on('pageerror', e => errs.push('pageerror '+e.message));
-  await p.goto(base + '/wp-login.php'); await p.fill('#user_login','admin'); await p.fill('#user_pass','admin');
-  await Promise.all([p.waitForNavigation(), p.click('#wp-submit')]);
+  await p.goto(base + '/wp-login.php'); await p.fill('#user_login',process.env.WP_USER||'admin'); await p.fill('#user_pass',process.env.WP_PASS||'admin');
+  await Promise.all([p.waitForURL(u => !/wp-login/.test(u.href)), p.press('#user_pass','Enter')]);
   const notice = html => (html.match(/(Notice|Warning|Deprecated|Fatal error|Parse error)<\/b>: [^<]{0,200}|(Warning|Deprecated|Fatal error|Notice): [^<\n]{0,200}/g)||[]).slice(0,5);
   if (cmd === 'create-child') {
     await p.goto(base + '/wp-admin/index.php');

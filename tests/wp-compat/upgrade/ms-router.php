@@ -7,7 +7,7 @@ if ($path !== '/' && !file_exists($root . $path)) {
 	if (preg_match('#^/[_0-9a-zA-Z-]+(/wp-(?:content|admin|includes).*)$#', $path, $m) ||
 	    preg_match('#^/[_0-9a-zA-Z-]+(/.*\.php)$#', $path, $m)) {
 		$_SERVER['SCRIPT_NAME'] = $m[1];
-		$f = $root . $m[1];
+		$f = $root . $m[1]; if (is_dir($f)) { $m[1] = rtrim($m[1], "/") . "/index.php"; $f = $root . $m[1]; }
 		if (is_file($f)) {
 			if (substr($f, -4) === '.php') { chdir(dirname($f)); $_SERVER['SCRIPT_FILENAME'] = $f; $_SERVER['PHP_SELF'] = $m[1]; require $f; return true; }
 			header('Content-Type: ' . (mime_content_type($f) ?: 'application/octet-stream')); readfile($f); return true;

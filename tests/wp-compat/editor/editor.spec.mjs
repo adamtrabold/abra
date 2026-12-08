@@ -81,7 +81,8 @@ async function disableGuides(page, base) {
 const ERR_BOUNDARY = /The editor has encountered an unexpected error|This block has encountered an error|Block contains unexpected or invalid content|Attempt Block Recovery/;
 async function nonce(page, base) { return (await (await page.request.get(base + '/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim(); }
 async function rest(page, base, n, method, route, data) {
-	const r = await page.request.fetch(`${base}/?rest_route=${encodeURIComponent(route)}`, { method, headers: { 'X-WP-Nonce': n, 'Content-Type': 'application/json' }, data: data ? JSON.stringify(data) : undefined });
+	const [rp, ...qs] = route.split('&');
+	const r = await page.request.fetch(`${base}/?rest_route=${rp}${qs.length ? '&' + qs.join('&') : ''}`, { method, headers: { 'X-WP-Nonce': n, 'Content-Type': 'application/json' }, data: data ? JSON.stringify(data) : undefined });
 	let j = null; try { j = await r.json(); } catch {}
 	return { status: r.status(), json: j };
 }
@@ -140,7 +141,6 @@ const flat = (tabs) => Object.values(tabs).flatMap((t) => [...t.heads, ...t.labe
 		await login(page, BASE); await disableGuides(page, BASE); N = await nonce(page, BASE);
 		const wpVersion = await page.evaluate(() => document.body.className.match(/version-(\d+-\d+)/)?.[1]?.replace('-', '.') || '?');
 		extra.wpVersion = wpVersion;
-		const pg = async (slug, status = 'any') => (await rest(page, BASE, N, 'GET', '/wp/v2/pages', { })).json; // placeholder (replaced below)
 		const pageBySlug = async (slug) => { const r = await rest(page, BASE, N, 'GET', `/wp/v2/pages&slug=${slug}&status=any&context=edit`); return r.json?.[0]; };
 		const home = await pageBySlug('home'), ks = await pageBySlug('kitchen-sink');
 		let ksf = await pageBySlug('kitchen-sink-fixed');

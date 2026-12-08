@@ -1,0 +1,22 @@
+ds page id 64 status private blog_public= 1
+page                       anon:404 subscriber:404 editor:200(HIT) admin:200(HIT)
+?p=                        anon:404 subscriber:404 editor:301 admin:301
+?page_id=                  anon:404 subscriber:404 editor:301 admin:301
+search "Design System"     anon:200 subscriber:200 editor:200(HIT) admin:200(HIT)
+search slug                anon:200(HIT) subscriber:200(HIT) editor:200(HIT) admin:200(HIT)
+REST page by id            anon:401 subscriber:401 editor:401 admin:401
+REST list slug             anon:200 subscriber:200 editor:200 admin:200
+REST status=private        anon:400 subscriber:400 editor:400 admin:400
+REST search                anon:200 subscriber:200 editor:200 admin:200
+REST /search               anon:200 subscriber:200 editor:200 admin:200
+sitemap index              anon:404 subscriber:404 editor:404 admin:404
+sitemap pages              anon:404 subscriber:404 editor:404 admin:404
+main feed                  anon:200 subscriber:200 editor:200 admin:200
+page feed                  anon:200 subscriber:200 editor:200 admin:200
+single-feed p=             anon:200 subscriber:200 editor:200 admin:200
+page comments feed         anon:200(HIT) subscriber:200(HIT) editor:200(HIT) admin:200(HIT)
+oEmbed                     anon:404 subscriber:404 editor:404 admin:404
+robots.txt                 anon:404 subscriber:404 editor:404 admin:404
+REST types (info)          anon:200 subscriber:200 editor:200 admin:200
+admin page robots meta: <meta name='robots' content='max-image-preview:large' />
+sitemap contains ds: false | contains other pages: false
