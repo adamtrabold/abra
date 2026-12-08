@@ -6,4 +6,551 @@
  * wp-includes/blocks/{block-name}/style.css
  *
  * As you use native blocks, copy that block's styles here to override.
+ *
+ * =========================================
+ * ABRA NEUTRAL BASELINE (layer 3 of 3, see DESIGN.md)
+ * =========================================
+ * WordPress ships CSS for each block (wp-includes/blocks/{block}/style.css)
+ * that theme.json cannot switch off. The sections below put the decorative
+ * parts of it (colours, borders, padding, margins, font sizes, list
+ * markers, underlines) back to the browser default plus Abra's reset.
+ *
+ * How each rule works:
+ * - The selector is copied from core, so it has the same specificity and
+ *   wins because this file loads after core's block CSS.
+ * - "revert" means "the browser's own default for this element".
+ * - Where WordPress changed a selector between versions, the older one is
+ *   listed too (marked "WordPress before 7.2"), so the override holds on
+ *   every version Abra supports.
+ * - Where the reset in global.css already sets a property (for example
+ *   margin-block-end: 0 on figure, blockquote and p), the reset's value is
+ *   written out instead, because "revert" would undo the reset too.
+ * - Rules that make a block work (navigation submenus, accordion and details
+ *   toggles, cover overlay, gallery grid, screen-reader text, search and
+ *   comment-form layout, scrolling wide tables) are left alone on purpose.
+ *   DESIGN.md lists them.
+ *
+ * One section per block. To get WordPress's look back for a block, delete
+ * its section. To style a block, edit its section (or delete it and write
+ * your own rules below).
  */
+
+/* Shared: wp-includes/css/dist/block-library/common.css */
+.wp-element-button {
+	cursor: revert;
+}
+
+:where(figure) {
+	margin-block-start: revert;
+	margin-inline: revert;
+}
+
+/* core/avatar: wp-includes/blocks/avatar/style.css */
+.wp-block-avatar {
+	line-height: revert;
+}
+
+/* core/button: wp-includes/blocks/button/style.css */
+.wp-block-button__link {
+	cursor: revert;
+	display: revert;
+	overflow-wrap: revert;
+	text-align: revert;
+	word-break: revert; /* WordPress before 7.2 */
+}
+
+:where(.wp-block-button__link) {
+	border-radius: revert;
+	padding: revert;
+	text-decoration: revert;
+}
+
+/* core/calendar: wp-includes/blocks/calendar/style.css */
+.wp-block-calendar {
+	text-align: revert;
+}
+
+.wp-block-calendar :where(table:not(.has-text-color)),
+.wp-block-calendar table:where(:not(.has-text-color)) /* WordPress before 7.2 */ {
+	color: revert;
+}
+
+.wp-block-calendar :where(table:not(.has-text-color)) td,
+.wp-block-calendar :where(table:not(.has-text-color)) th,
+.wp-block-calendar table:where(:not(.has-text-color)) td, /* WordPress before 7.2 */
+.wp-block-calendar table:where(:not(.has-text-color)) th {
+	border-color: revert;
+}
+
+.wp-block-calendar table {
+	border-collapse: revert;
+}
+
+.wp-block-calendar td,
+.wp-block-calendar th {
+	border: revert;
+	padding: 1px; /* the browser default; it comes from the table itself, so "revert" would give 0 */
+}
+
+.wp-block-calendar th {
+	font-weight: revert;
+}
+
+:where(.wp-block-calendar table:not(.has-background) th) {
+	background: revert;
+}
+
+/* core/code: wp-includes/blocks/code/style.css */
+.wp-block-code code {
+	display: revert;
+	overflow-wrap: revert;
+	white-space: revert;
+}
+
+/* core/columns: wp-includes/blocks/columns/style.css */
+.wp-block-column {
+	overflow-wrap: revert;
+	word-break: revert; /* WordPress before 7.2 */
+}
+
+:where(.wp-block-columns) {
+	margin-bottom: revert;
+}
+
+/* core/comment-template: wp-includes/blocks/comment-template/style.css */
+.wp-block-comment-template {
+	list-style: revert;
+	margin-bottom: revert;
+	max-width: revert;
+	padding: revert;
+}
+
+.wp-block-comment-template ol {
+	list-style: revert;
+	max-width: revert;
+	padding-left: revert;
+}
+
+/* core/cover: wp-includes/blocks/cover/style.css
+   Only the padding. The overlay, its colour and the white text that keeps
+   content readable on it are how the block works (see DESIGN.md). */
+.wp-block-cover,
+.wp-block-cover-image {
+	padding: revert;
+}
+
+/* core/file: wp-includes/blocks/file/style.css */
+.wp-block-file * + .wp-block-file__button {
+	margin-left: revert;
+}
+
+:root :where(.wp-block-file:not(.wp-element-button)),
+.wp-block-file:not(.wp-element-button) /* WordPress before 7.2 */ {
+	font-size: revert;
+}
+
+:where(.wp-block-file) {
+	margin-bottom: revert;
+}
+
+:where(.wp-block-file__button) {
+	border-radius: revert;
+	display: revert;
+	padding: revert;
+}
+
+/* core/icon: wp-includes/blocks/icon/style.css */
+.wp-block-icon {
+	line-height: revert;
+}
+
+/* core/image: wp-includes/blocks/image/style.css */
+.wp-block-image :where(figcaption) {
+	margin-bottom: revert;
+	margin-top: revert;
+}
+
+.wp-block-image img {
+	vertical-align: revert;
+}
+
+/* core/latest-comments: wp-includes/blocks/latest-comments/style.css */
+:where(.wp-block-latest-comments) {
+	padding-left: revert;
+}
+
+:where(.wp-block-latest-comments:not([style*=line-height] .wp-block-latest-comments__comment)) {
+	line-height: revert;
+}
+
+:where(.wp-block-latest-comments:not([style*=line-height] .wp-block-latest-comments__comment-excerpt p)) {
+	line-height: revert;
+}
+
+.has-avatars .wp-block-latest-comments__comment {
+	list-style: revert;
+	min-height: revert;
+}
+
+.has-avatars .wp-block-latest-comments__comment .wp-block-latest-comments__comment-excerpt,
+.has-avatars .wp-block-latest-comments__comment .wp-block-latest-comments__comment-meta {
+	margin-left: revert;
+}
+
+.wp-block-latest-comments__comment {
+	margin-bottom: revert;
+}
+
+.wp-block-latest-comments__comment-date {
+	display: revert;
+	font-size: revert;
+}
+
+.wp-block-latest-comments__comment-excerpt p {
+	font-size: revert;
+	margin-block-start: revert;
+	margin-block-end: 0; /* the reset's value for p */
+}
+
+/* core/latest-posts: wp-includes/blocks/latest-posts/style.css */
+.wp-block-latest-posts.wp-block-latest-posts__list {
+	list-style: revert;
+}
+
+.wp-block-latest-posts.wp-block-latest-posts__list li {
+	overflow-wrap: revert;
+}
+
+.wp-block-latest-posts__post-author,
+.wp-block-latest-posts__post-date {
+	display: revert;
+	font-size: revert;
+}
+
+.wp-block-latest-posts__post-excerpt,
+.wp-block-latest-posts__post-full-content {
+	margin-bottom: revert;
+	margin-top: revert;
+}
+
+:root :where(.wp-block-latest-posts.wp-block-latest-posts__list) {
+	padding-left: revert;
+}
+
+/* core/media-text: wp-includes/blocks/media-text/style.css */
+.wp-block-media-text > .wp-block-media-text__content {
+	overflow-wrap: revert;
+	padding: revert; /* WordPress before 7.2 */
+	word-break: revert; /* WordPress before 7.2 */
+}
+
+.wp-block-media-text > .wp-block-media-text__media {
+	margin-block-start: revert;
+	margin-inline: revert;
+}
+
+.wp-block-media-text__media img,
+.wp-block-media-text__media video {
+	max-width: 100%; /* the reset's value for img and video */
+	vertical-align: revert;
+}
+
+:root :where(.wp-block-media-text > .wp-block-media-text__content) {
+	padding: revert;
+}
+
+/* core/navigation: wp-includes/blocks/navigation/style.css
+   Only colours, underlines and padding inside dropdowns. The menu list
+   reset, submenu toggle button and show/hide rules make it work. Submenu
+   colours: functions.php section 6. */
+.wp-block-navigation .wp-block-navigation-item__content.wp-block-navigation-item__content {
+	color: revert;
+}
+
+.wp-block-navigation :where(a),
+.wp-block-navigation :where(a:active),
+.wp-block-navigation :where(a:focus) {
+	text-decoration: revert;
+}
+
+.wp-block-navigation .has-child .wp-block-navigation__submenu-container > .wp-block-navigation-item > .wp-block-navigation-item__content {
+	padding: revert;
+}
+
+/* core/navigation-link: wp-includes/blocks/navigation-link/style.css */
+.wp-block-navigation .wp-block-navigation-item__label {
+	overflow-wrap: revert;
+}
+
+/* core/post-author: wp-includes/blocks/post-author/style.css */
+.wp-block-post-author {
+	display: revert;
+	flex-wrap: revert;
+}
+
+.wp-block-post-author__avatar {
+	margin-right: revert;
+}
+
+.wp-block-post-author__name {
+	margin-block-start: revert;
+}
+
+/* core/post-comments-form: wp-includes/blocks/post-comments-form/style.css
+   Only borders, padding and the reply-title size. Label and field layout
+   and the cookie-consent row are left alone. */
+:where(.wp-block-post-comments-form input:not([type=submit])),
+:where(.wp-block-post-comments-form textarea),
+:where(.wp-block-post-comments-form) input:not([type=submit]), /* WordPress before 7.2 */
+:where(.wp-block-post-comments-form) textarea {
+	border: revert;
+}
+
+:where(.wp-block-post-comments-form input:where(:not([type=submit]):not([type=checkbox]))),
+:where(.wp-block-post-comments-form textarea),
+:where(.wp-block-post-comments-form) input:where(:not([type=submit]):not([type=checkbox])), /* WordPress before 7.2 */
+:where(.wp-block-post-comments-form) textarea {
+	padding: revert;
+}
+
+.wp-block-post-comments-form .comment-reply-title :where(small) {
+	font-size: revert;
+	margin-left: revert;
+}
+
+/* core/post-excerpt: wp-includes/blocks/post-excerpt/style.css */
+.wp-block-post-excerpt__excerpt {
+	margin-block-start: revert;
+}
+
+/* core/post-featured-image: wp-includes/blocks/post-featured-image/style.css */
+.wp-block-post-featured-image :where(img) {
+	vertical-align: revert;
+}
+
+/* core/post-template: wp-includes/blocks/post-template/style.css */
+.wp-block-post-template {
+	list-style: revert;
+	margin-bottom: revert;
+	margin-top: revert;
+	padding: revert;
+}
+
+/* core/post-terms: wp-includes/blocks/post-terms/style.css */
+.wp-block-post-terms .wp-block-post-terms__separator {
+	white-space: revert;
+}
+
+/* core/post-title: wp-includes/blocks/post-title/style.css */
+.wp-block-post-title {
+	overflow-wrap: revert;
+	word-break: revert; /* WordPress before 7.2 */
+}
+
+.wp-block-post-title :where(a) {
+	display: revert; /* WordPress before 7.2 */
+	text-decoration: revert;
+}
+
+/* core/preformatted: wp-includes/blocks/preformatted/style.css */
+.wp-block-preformatted {
+	white-space: revert;
+}
+
+/* core/pullquote: wp-includes/blocks/pullquote/style.css */
+.wp-block-pullquote {
+	margin-block-start: revert;
+	margin-inline: revert;
+	margin-block-end: 0; /* the reset's value for figure */
+	overflow-wrap: revert;
+	padding: revert;
+	text-align: revert;
+}
+
+.wp-block-pullquote blockquote {
+	margin-block-start: revert;
+	margin-inline: revert;
+}
+
+.wp-block-pullquote p {
+	margin-block-start: revert;
+}
+
+.wp-block-pullquote :where(cite) {
+	display: revert;
+}
+
+.wp-block-pullquote cite,
+.wp-block-pullquote footer {
+	position: revert;
+}
+
+/* core/quote: wp-includes/blocks/quote/style.css */
+.wp-block-quote {
+	overflow-wrap: revert;
+}
+
+.wp-block-quote > cite {
+	display: revert;
+}
+
+/* core/read-more: wp-includes/blocks/read-more/style.css */
+.wp-block-read-more {
+	display: revert;
+}
+
+.wp-block-read-more:where(:not([style*=text-decoration])) {
+	text-decoration: revert;
+}
+
+/* core/search: wp-includes/blocks/search/style.css
+   Only borders, padding, background and spacing. The input-and-button row
+   is left alone. */
+.wp-block-search__button {
+	margin-left: revert;
+}
+
+:where(.wp-block-search__button) {
+	border: revert;
+	padding: revert;
+}
+
+:where(.wp-block-search__input),
+.wp-block-search__input /* WordPress before 7.2 */ {
+	border: revert;
+	min-width: revert;
+	padding: revert;
+}
+
+:where(.wp-block-search__button-inside .wp-block-search__inside-wrapper) {
+	background-color: revert;
+	border: revert;
+	padding: revert;
+}
+
+:where(.wp-block-search__button-inside .wp-block-search__inside-wrapper) .wp-block-search__input {
+	border: revert;
+	padding: revert;
+}
+
+:where(.wp-block-search__button-inside .wp-block-search__inside-wrapper) :where(.wp-block-search__button) {
+	padding: revert;
+}
+
+/* core/separator: wp-includes/blocks/separator/style.css */
+.wp-block-separator {
+	border: revert;
+}
+
+/* core/site-title: wp-includes/blocks/site-title/style.css */
+.wp-block-site-title :where(a) {
+	text-decoration: revert;
+}
+
+/* core/social-links: wp-includes/blocks/social-links/style.css
+   Brand colours, pill shape, padding and icon size. */
+.wp-block-social-links {
+	padding-left: revert;
+}
+
+.wp-block-social-links,
+.wp-block-social-links.has-normal-icon-size {
+	font-size: revert;
+}
+
+.wp-block-social-link {
+	border-radius: revert;
+}
+
+.wp-block-social-link a {
+	align-items: revert;
+	display: revert;
+	line-height: revert;
+}
+
+.wp-block-social-links .wp-block-social-link.wp-social-link {
+	display: revert;
+}
+
+.wp-block-social-links .wp-block-social-link.wp-social-link .wp-block-social-link-anchor,
+.wp-block-social-links .wp-block-social-link.wp-social-link .wp-block-social-link-anchor svg,
+.wp-block-social-links .wp-block-social-link.wp-social-link .wp-block-social-link-anchor:active,
+.wp-block-social-links .wp-block-social-link.wp-social-link .wp-block-social-link-anchor:hover,
+.wp-block-social-links .wp-block-social-link.wp-social-link .wp-block-social-link-anchor:visited {
+	color: revert;
+}
+
+.wp-block-social-links .wp-social-link a,
+.wp-block-social-links .wp-social-link a:hover {
+	text-decoration: revert;
+}
+
+:root :where(.wp-block-social-links .wp-social-link a) {
+	padding: revert;
+}
+
+/* One rule for every service: core colours each one (.wp-social-link-facebook
+   and so on) with this same specificity, and this rule comes later. */
+:where(.wp-block-social-links:not(.is-style-logos-only)) .wp-social-link {
+	background-color: revert;
+	color: revert;
+}
+
+/* core/table: wp-includes/blocks/table/style.css
+   Borders, padding and collapsed borders. Horizontal scrolling of wide
+   tables is left alone. */
+.wp-block-table table {
+	border-collapse: revert;
+}
+
+.wp-block-table thead {
+	border-bottom: revert;
+}
+
+.wp-block-table tfoot {
+	border-top: revert;
+}
+
+.wp-block-table td,
+.wp-block-table th {
+	border: revert;
+	padding: 1px; /* the browser default; it comes from the table itself, so "revert" would give 0 */
+}
+
+.wp-block-table .has-fixed-layout td,
+.wp-block-table .has-fixed-layout th {
+	overflow-wrap: revert;
+	word-break: revert; /* WordPress before 7.2 */
+}
+
+/* core/tag-cloud: wp-includes/blocks/tag-cloud/style.css */
+.wp-block-tag-cloud a {
+	display: revert;
+	margin-right: revert;
+}
+
+/* core/term-template: wp-includes/blocks/term-template/style.css */
+.wp-block-term-template {
+	list-style: revert;
+	margin-bottom: revert;
+	margin-top: revert;
+	max-width: revert;
+	padding: revert;
+}
+
+/* core/verse: wp-includes/blocks/verse/style.css */
+pre.wp-block-verse {
+	min-width: revert; /* WordPress before 7.2 */
+	overflow: revert;
+	overflow-wrap: revert;
+	white-space: revert;
+	word-break: revert; /* WordPress before 7.2 */
+}
+
+:where(pre.wp-block-verse) {
+	font-family: revert;
+}
+
+:root :where(pre.wp-block-verse) {
+	min-width: revert;
+}

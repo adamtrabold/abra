@@ -5,16 +5,18 @@
 //
 // For every element on every fixture page (+ a scratch page of extra blocks, + the logged-in design-system page) it
 //   1. dumps computed styles of the live page,
-//   2. disables every stylesheet except Abra's own (<style/link> id "abra-*", i.e. style.css, global.css and Abra's inline
-//      baseline) and removes style="" attributes -> the REFERENCE (browser UA sheet + global.css),
+//   2. disables every stylesheet except Abra's baseline (style.css, global.css and Abra's inline baseline from
+//      functions.php; NOT blocks.css: its overrides must reproduce this reference, so it is checked like core's sheets)
+//      and removes style="" attributes -> the REFERENCE (browser UA sheet + global.css),
 //   3. diffs the two per element/property, and attributes each diff to the winning rule via CDP CSS.getMatchedStylesForNode
 //      (file + selector). A diff only counts if a matched rule (or inline style) declares that property on that element itself;
 //      differences that are merely inherited / layout consequences are counted but not listed.
 // Bucket A = structural layout rules (layout-ish selector AND layout-ish property): listed for the user to accept.
 // Bucket B = everything else (colour, font, border, margin, padding, display on text elements, ...): the leak list.
-// Source kinds: core-css (wp-includes/*), global-styles (theme.json -> global-styles inline CSS), block-support (generated
+// Source kinds: abra-blocks (assets/css/blocks.css set a value that differs from the reference: an override bug), core-css (wp-includes/*), global-styles (theme.json -> global-styles inline CSS), block-support (generated
 // wp-container-* / core-block-supports inline CSS), style-attr (inline style="" from block attributes in the content), other.
-// Exit code 1 if the LAST version has bucket-B leaks not matched by the allowlist. 2 = usage/infra error.
+// Exit code 1 if the LAST version has bucket-B leaks not matched by the allowlist (entries: selector/property/source substrings,
+// optional kind, optional bucket; see neutrality-allowlist.json). 2 = usage/infra error.
 // Outputs <out>/neutrality.json, <out>/neutrality.md, <out>/<version>/neutrality.json.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -112,7 +114,8 @@ async function analysePage(page, ctx, p) {
 	const state = await page.evaluate(() => {
 		const saved = []; let off = 0;
 		[...document.styleSheets].forEach(s => { const n = s.ownerNode; const id = n && n.id || ''; const href = s.href || '';
-			if (!(id.startsWith('abra-') || href.includes('/themes/abra/'))) { s.disabled = true; off++; } });
+			const baseline = (id.startsWith('abra-') || href.includes('/themes/abra/')) && !(id.startsWith('abra-blocks') || href.includes('/assets/css/blocks.css'));
+			if (!baseline) { s.disabled = true; off++; } });
 		document.querySelectorAll('[style]').forEach(e => { saved.push([e.getAttribute('data-nz'), e.getAttribute('style')]); e.removeAttribute('style'); });
 		window.__nzSaved = saved; return { disabled: off, styleAttrs: saved.length };
 	});
@@ -129,12 +132,17 @@ async function analysePage(page, ctx, p) {
 	}
 	const srcName = async (h) => {
 		if (!h) return '(unknown)';
-		let u = h.sourceURL || ''; u = u.replace(/^https?:\/\/[^/]+\//, '').replace(/\?.*$/, '');
-		if (u && !/^(core-block-supports|global-styles|wp-emoji|admin-bar)/.test(u)) return u;
-		try { const d = await cdp.send('DOM.describeNode', { backendNodeId: h.ownerNode }); const at = d.node.attributes || []; const id = at[at.indexOf('id') + 1]; if (id) return `<style#${id}>`; } catch { /* ignore */ }
+		const u = (h.sourceURL || '').replace(/^https?:\/\/[^/]+\//, '').replace(/\?.*$/, '');
+		if (/^\/?wp-(includes|content|admin)\//.test(u)) return u.replace(/^\//, '');
+		let id = '';
+		try { const d = await cdp.send('DOM.describeNode', { backendNodeId: h.ownerNode }); const at = d.node.attributes || []; const k = at.indexOf('id'); if (k >= 0) id = at[k + 1]; } catch { /* ignore */ }
+		// Inline block CSS without a sourceURL (WordPress < 7.2): name it after the core file it was inlined from.
+		const m = /^wp-block-(.+?)(-theme)?-inline-css$/.exec(id);
+		if (m && m[1] !== 'library') return `wp-includes/blocks/${m[1]}/${m[2] ? 'theme' : 'style'}.min.css`;
+		if (id) return `<style#${id}>`;
 		return u || '(inline)';
 	};
-	const kindOf = (src, sel) => /^wp-includes\/|^wp-admin\//.test(src) || /wp-block-[\w-]+-inline-css|wp-block-library|wp-block-.*-theme/.test(src) ? 'core-css'
+	const kindOf = (src, sel) => /\/assets\/css\/blocks\.css$/.test(src) ? 'abra-blocks' : /^wp-includes\/|^wp-admin\//.test(src) || /wp-block-[\w-]+-inline-css|wp-block-library|wp-block-.*-theme/.test(src) ? 'core-css'
 		: /global-styles|block-style-variation/.test(src) ? 'global-styles' : /core-block-supports|wp-container/.test(src) || /wp-container-/.test(sel) ? 'block-support' : 'other';
 	const leaks = [];
 	for (const s of sigs.values()) {
@@ -207,20 +215,21 @@ async function runVersion(v) {
 
 // ---- allowlist ----
 let allow = []; try { allow = JSON.parse(fs.readFileSync(opt.allowlist, 'utf8')).allow || []; } catch { /* none */ }
-const allowed = r => allow.some(a => (!a.property || a.property === '*' || a.property === r.property) && (!a.selector || r.selector.includes(a.selector)) && (!a.source || r.source.includes(a.source)) && (!a.kind || a.kind === r.kind));
+// a.kind is Abra's reason class (structural / functional / content), not the source kind, so it is not matched.
+const allowed = r => allow.find(a => (!a.bucket || a.bucket === r.bucket) && (!a.property || a.property === '*' || a.property === r.property) && (!a.selector || r.selector.includes(a.selector)) && (!a.source || r.source.includes(a.source)));
 const key = r => [r.selector, r.property, r.declared].join('|');
 
 (async () => {
 	const results = []; for (const v of versions) results.push(await runVersion(v));
 	const last = results[results.length - 1]; const others = results.slice(0, -1);
 	const keysOf = x => new Set(x.rules.filter(r => r.bucket === 'B').map(key));
-	for (const r of last.rules) { r.allowlisted = allowed(r); r.newVs = Object.fromEntries(others.map(o => [o.version, !keysOf(o).has(key(r))])); }
+	for (const r of last.rules) { const a = allowed(r); r.allowlisted = a ? a.kind || true : false; r.newVs = Object.fromEntries(others.map(o => [o.version, !keysOf(o).has(key(r))])); }
 	fs.writeFileSync(path.join(OUT, 'neutrality.json'), JSON.stringify({ candidate: last.version, compared: others.map(o => o.version), results }, null, 1));
 	// ---- markdown ----
 	const L = [`# Abra neutrality report (candidate WP ${last.version})`, '', `Reference = browser UA stylesheet + Abra's own sheets (global.css, Abra inline baseline); all other stylesheets and style="" attributes removed.`, ''];
 	for (const r of results) { const B = r.rules.filter(x => x.bucket === 'B'); L.push(`- WP ${r.version}: ${B.length} bucket-B (leak) rule/property pairs, ${r.rules.length - B.length} bucket-A (structural); elements compared per page: ${r.pages.map(p => p.page + '=' + (p.elementsCompared ?? 'ERR')).join(', ')}`); }
 	const table = (rows, withNew) => { L.push(`| source | selector | property | declared | ref -> live | kind | blocks | pages | els |${withNew ? ' new vs ' + others.map(o => o.version).join('/') + ' |' : ''}`, `|---|---|---|---|---|---|---|---|---|${withNew ? '---|' : ''}`);
-		for (const r of rows) L.push(`| ${r.source} | \`${r.selector.slice(0, 90)}\` | ${r.property} | \`${r.declared.slice(0, 60)}\` | ${r.refValue.slice(0, 20)} -> ${r.liveValue.slice(0, 20)} | ${r.kind} | ${r.blocks.slice(0, 4).join(' ')}${r.blocks.length > 4 ? '+' : ''} | ${r.pages.length} | ${r.elements} |${withNew ? ' ' + Object.entries(r.newVs).map(([v, n]) => (n ? 'NEW' : 'same') + '@' + v).join(' ') + ' |' : ''}`); L.push(''); };
+		for (const r of rows) L.push(`| ${r.source}${r.allowlisted ? ' (kept: ' + r.allowlisted + ')' : ''} | \`${r.selector.slice(0, 90)}\` | ${r.property} | \`${r.declared.slice(0, 60)}\` | ${r.refValue.slice(0, 20)} -> ${r.liveValue.slice(0, 20)} | ${r.kind} | ${r.blocks.slice(0, 4).join(' ')}${r.blocks.length > 4 ? '+' : ''} | ${r.pages.length} | ${r.elements} |${withNew ? ' ' + Object.entries(r.newVs).map(([v, n]) => (n ? 'NEW' : 'same') + '@' + v).join(' ') + ' |' : ''}`); L.push(''); };
 	const sortR = (a, b) => (a.kind + a.source + a.selector).localeCompare(b.kind + b.source + b.selector);
 	const Bl = last.rules.filter(r => r.bucket === 'B').sort(sortR);
 	L.push('', `## Bucket B: leaks in WP ${last.version} (${Bl.filter(r => !r.allowlisted).length} not allowlisted)`, ''); table(Bl, true);

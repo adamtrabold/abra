@@ -23,7 +23,12 @@
         "background": {
             "backgroundImage": false,
             "backgroundSize": false,
-            "gradient": false
+            "gradient": false,
+            "backgroundClip": false
+        },
+
+        "blockVisibility": {
+            "allowEditing": false
         },
 
         "border": {
@@ -53,14 +58,17 @@
 
         "dimensions": {
             "aspectRatio": false,
+            "aspectRatios": [],
             "defaultAspectRatios": false,
+            "height": false,
             "minHeight": false,
-            "minWidth": false
+            "minWidth": false,
+            "width": false
         },
 
         "lightbox": {
             "enabled": false,
-            "allowEditing": true
+            "allowEditing": false
         },
 
         "position": {
@@ -95,8 +103,10 @@
             "textAlign": true,
             "textColumns": false,
             "textDecoration": false,
+            "textIndent": false,
             "textShadow": false,
             "defaultTextShadowPresets": false,
+            "textShadowPresets": [],
             "textTransform": false,
             "writingMode": false,
             "fontSizes": [],
@@ -107,6 +117,20 @@
             "core/button": {
                 "border": {
                     "radius": false
+                },
+                "dimensions": {
+                    "width": false
+                }
+            },
+            "core/icon": {
+                "dimensions": {
+                    "width": false
+                }
+            },
+            "core/image": {
+                "lightbox": {
+                    "enabled": false,
+                    "allowEditing": false
                 }
             },
             "core/pullquote": {
@@ -121,8 +145,80 @@
     },
 
     "styles": {
+
         "spacing": {
             "blockGap": "0"
+        },
+
+        "elements": {
+            "button": {
+                "color": {
+                    "text": "",
+                    "background": ""
+                },
+                "spacing": {
+                    "padding": {
+                        "top": "",
+                        "right": "",
+                        "bottom": "",
+                        "left": ""
+                    }
+                },
+                "typography": {
+                    "fontSize": "",
+                    "fontFamily": "",
+                    "fontStyle": "",
+                    "fontWeight": "",
+                    "letterSpacing": "",
+                    "textTransform": "",
+                    "lineHeight": "",
+                    "textDecoration": ""
+                },
+                "border": {
+                    "width": ""
+                }
+            }
+        },
+
+        "blocks": {
+            "core/button": {
+                "variations": {
+                    "outline": {
+                        "border": {
+                            "width": "",
+                            "style": "",
+                            "color": ""
+                        },
+                        "color": {
+                            "text": "",
+                            "gradient": ""
+                        },
+                        "spacing": {
+                            "padding": {
+                                "top": "",
+                                "right": "",
+                                "bottom": "",
+                                "left": ""
+                            }
+                        }
+                    }
+                }
+            },
+            "core/pullquote": {
+                "typography": {
+                    "fontSize": "",
+                    "lineHeight": ""
+                }
+            },
+            "core/site-logo": {
+                "variations": {
+                    "rounded": {
+                        "border": {
+                            "radius": ""
+                        }
+                    }
+                }
+            }
         }
     },
 

@@ -12,7 +12,7 @@ Minimal WordPress block theme starter — a zero-design-opinion blank canvas for
 
 ## What Abra is
 
-Abra is a blank canvas. Every WordPress design default — color palette, font choices, size scale, spacing, shadows, border radius — has been explicitly zeroed out. Andy Bell's Modern CSS Reset (global.css) clears margin, line-height, box-sizing, and media defaults. Nothing visual exists in an Abra project until the developer puts it there intentionally.
+Abra is a blank canvas. Every WordPress design default — color palette, font choices, size scale, spacing, shadows, border radius — has been explicitly zeroed out. Andy Bell's Modern CSS Reset (global.css) clears margin, line-height, box-sizing, and media defaults. WordPress's own block CSS is neutralised in theme.json, functions.php and assets/css/blocks.css (see DESIGN.md for what is kept and how to undo each). Nothing visual exists in an Abra project until the developer puts it there intentionally.
 
 ## Where to write changes
 
@@ -34,4 +34,4 @@ WP-native design tokens live in the named arrays inside `settings`: colors → `
 
 4. **Raw hex colors or px font sizes in block HTML** → Site Editor can't update them. Fix: use `var:preset|color|{slug}` and `var:preset|font-size|{slug}`.
 
-5. **Core WP block used in design but not configured in theme.json** → renders with WP fallback styles. Fix: configure in child theme (see DESIGN.md).
+5. **Core WP block used in design but not configured in theme.json** → renders at Abra's neutral baseline (browser defaults + global.css; WP's block CSS is overridden in `assets/css/blocks.css`), not the design. Fix: configure in child theme (see DESIGN.md).

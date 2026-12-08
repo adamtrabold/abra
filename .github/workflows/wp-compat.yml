@@ -47,3 +47,39 @@ jobs:
           extensions: pdo_sqlite, mbstring, xml, zip, gd
       - name: Install WordPress, activate Abra, run checks
         run: tests/wp-compat/run.sh "${{ matrix.wp }}"
+
+  # Does anything besides the browser defaults and Abra's reset (global.css) style the
+  # page? Fails on WordPress CSS that is not neutralised and not in the allowlist
+  # (tests/wp-compat/visual/neutrality-allowlist.json). See DESIGN.md.
+  neutrality:
+    needs: lint
+    runs-on: ubuntu-latest
+    name: Neutrality (WP 7.2)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, mbstring, xml, zip, gd
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tests/wp-compat/visual/package-lock.json
+      - name: Install Node dependencies and Chromium
+        working-directory: tests/wp-compat/visual
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Neutrality test
+        working-directory: tests/wp-compat/visual
+        run: node neutrality.mjs --versions 7.2 --out "${{ runner.temp }}/neutrality" --allowlist neutrality-allowlist.json
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: neutrality-report
+          path: |
+            ${{ runner.temp }}/neutrality/neutrality.md
+            ${{ runner.temp }}/neutrality/neutrality.json
+            ${{ runner.temp }}/neutrality/7.2/
