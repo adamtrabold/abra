@@ -13,10 +13,12 @@ declare(strict_types=1);
 // ─────────────────────────────────────────────────────────────────────────────
 // PAGE LOOKUP
 // get_page_by_path() matches on slug and type only, so it returns a page in
-// any status (draft, pending, private, future...) but never a trashed one:
-// wp_trash_post() renames the slug to "<slug>__trashed" and keeps the original
-// in the _wp_desired_post_slug meta. A page inserted straight into the trash
-// keeps its plain slug, so get_page_by_path() can return a trashed page too.
+// any status (draft, pending, private, future, trash). A page trashed the
+// normal way isn't found by its slug: wp_trash_post() renames the slug to
+// "<slug>__trashed" and keeps the original in the _wp_desired_post_slug meta.
+// A page inserted straight into the trash keeps its plain slug, though, and
+// is found, so abra_find_page() filters trashed pages out, and
+// abra_find_trashed_page() looks for both kinds.
 // ─────────────────────────────────────────────────────────────────────────────
 function abra_find_page(string $slug): ?WP_Post
 {
@@ -183,6 +185,13 @@ function abra_prepare_design_system_page(): array
 	return ['ok' => true, 'text' => $note];
 }
 
+// Label of the setup page's "replace" checkbox. One checkbox covers both the
+// front page and the posts page; the handler quotes the same label.
+function abra_replace_pages_label(): string
+{
+	return __('Replace the current front page and posts page', 'abra');
+}
+
 // The published page the site currently uses for $option (page_on_front or
 // page_for_posts), if it is not $wanted_id. Unpublished or missing targets are
 // already broken, so replacing them needs no extra consent.
@@ -257,14 +266,22 @@ add_action('after_switch_theme', function ($old_name = '', $old_theme = null): v
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ADMIN NOTICE
-// Shown on all admin pages until setup is complete.
+// Shown on every admin page except the setup page itself, to users who can
+// run setup, for one day after Abra is activated (the abra_setup_needed
+// transient expires) or until setup completes, whichever comes first. While
+// it shows, the child theme notice (lib/child-theme-generator.php) stays
+// hidden, because the setup page offers the child theme too.
 // ─────────────────────────────────────────────────────────────────────────────
 
+function abra_setup_notice_due(): bool
+{
+	return !get_option('abra_setup_complete')
+		&& get_transient('abra_setup_needed')
+		&& current_user_can('manage_options');
+}
+
 add_action('admin_notices', function (): void {
-	if (get_option('abra_setup_complete') || !get_transient('abra_setup_needed')) {
-		return;
-	}
-	if (!current_user_can('manage_options')) {
+	if (!abra_setup_notice_due()) {
 		return;
 	}
 	if (get_current_screen()?->id === 'appearance_page_abra-setup') {
@@ -310,7 +327,8 @@ add_action('admin_notices', function (): void {
 		<?php if ($result['items']): ?>
 			<ul style="list-style:none;margin-left:0;">
 				<?php foreach ($result['items'] as $item): ?>
-					<li data-abra-ok="<?php echo esc_attr(var_export($item['ok'], true)); ?>">
+					<?php // data-abra-ok is read by the tests (tests/wp-compat): "true", "false" or "NULL" (skipped). ?>
+					<li data-abra-ok="<?php echo esc_attr($item['ok'] === true ? 'true' : ($item['ok'] === false ? 'false' : 'NULL')); ?>">
 						<?php echo $item['ok'] === true ? '&#10003;' : ($item['ok'] === false ? '&#10007;' : '&#8211;'); ?>
 						<?php echo esc_html($item['text']); ?>
 					</li>
@@ -348,7 +366,7 @@ function abra_render_setup_page(): void
 		'install-plugin_advanced-custom-fields'
 	);
 	$child_active = get_template() !== get_stylesheet();
-	$can_child    = function_exists('abra_user_can_create_child') && abra_user_can_create_child();
+	$can_child    = abra_user_can_create_child();
 
 	$home          = abra_find_page('home');
 	$blog          = abra_find_page('blog');
@@ -388,9 +406,9 @@ function abra_render_setup_page(): void
 					<p style="color:#46b450;">&#10003; <?php esc_html_e('A child theme is already active.', 'abra'); ?></p>
 				<?php elseif (!$can_child): ?>
 					<p><?php esc_html_e('A child theme keeps your project files separate from Abra so future theme updates don\'t overwrite your work.', 'abra'); ?></p>
-					<p style="color:#666;"><?php echo esc_html(function_exists('abra_child_permission_message') ? abra_child_permission_message() : ''); ?></p>
+					<p style="color:#666;"><?php echo esc_html(abra_child_permission_message()); ?></p>
 				<?php else: ?>
-					<p><?php esc_html_e('A child theme keeps your project files separate from Abra so future theme updates don\'t overwrite your work. Templates, template parts and Global Styles you have changed in the Site Editor are copied to it, so your site looks the same.', 'abra'); ?></p>
+					<p><?php esc_html_e('A child theme keeps your project files separate from Abra so future theme updates don\'t overwrite your work. Any templates, template parts and Global Styles you have changed in the Site Editor are copied to it, so your site looks the same.', 'abra'); ?></p>
 					<label style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
 						<input type="checkbox" name="create_child" value="1" checked>
 						<?php esc_html_e('Create a child theme for this project', 'abra'); ?>
@@ -423,7 +441,7 @@ function abra_render_setup_page(): void
 					<label style="display:flex;align-items:flex-start;gap:8px;margin:0 0 12px 24px;">
 						<input type="checkbox" name="replace_front" value="1" style="margin-top:3px;">
 						<span>
-							<?php esc_html_e('Replace the current front page', 'abra'); ?><br>
+							<?php echo esc_html(abra_replace_pages_label()); ?><br>
 							<small style="color:#666;">
 								<?php
 								$current = array_filter([
@@ -509,7 +527,7 @@ add_action('admin_post_abra_setup', function (): void {
 		wp_die(esc_html__('Sorry, you are not allowed to set up Abra.', 'abra'), '', ['response' => 403]);
 	}
 	check_admin_referer('abra_setup', 'abra_setup_nonce');
-	if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+	if (sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
 		wp_die(esc_html__('Please submit the setup form.', 'abra'), '', ['response' => 405]);
 	}
 
@@ -527,9 +545,8 @@ add_action('admin_post_abra_setup', function (): void {
 	if ($ticked('create_child')) {
 		if (get_template() !== get_stylesheet()) {
 			$add(true, __('A child theme is already active.', 'abra'));
-		} elseif (!function_exists('abra_create_and_activate_child')) {
-			$add(false, __('The child theme generator is not available.', 'abra'));
 		} else {
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitised by abra_sanitize_child_name() in abra_create_and_activate_child().
 			$raw    = isset($_POST['child_theme_name']) && is_string($_POST['child_theme_name']) ? wp_unslash($_POST['child_theme_name']) : '';
 			$result = abra_create_and_activate_child($raw);
 			if (is_wp_error($result)) {
@@ -560,9 +577,10 @@ add_action('admin_post_abra_setup', function (): void {
 		$front   = $home['id'] ? abra_conflicting_page('page_on_front', $home['id']) : null;
 		if ($home['id'] && $front && !$replace) {
 			$add(null, sprintf(
-				/* translators: %s: page title */
-				__('Kept “%s” as the front page. Tick “Replace the current front page” to use Home instead.', 'abra'),
-				get_the_title($front)
+				/* translators: 1: page title, 2: label of the "replace" checkbox */
+				__('Kept “%1$s” as the front page. Tick “%2$s” to use Home instead.', 'abra'),
+				get_the_title($front),
+				abra_replace_pages_label()
 			));
 		} elseif ($home['id']) {
 			update_option('show_on_front', 'page');
@@ -573,9 +591,10 @@ add_action('admin_post_abra_setup', function (): void {
 		$posts = $blog['id'] ? abra_conflicting_page('page_for_posts', $blog['id']) : null;
 		if ($blog['id'] && $posts && !$replace) {
 			$add(null, sprintf(
-				/* translators: %s: page title */
-				__('Kept “%s” as the posts page. Tick “Replace the current front page” to use Blog instead.', 'abra'),
-				get_the_title($posts)
+				/* translators: 1: page title, 2: label of the "replace" checkbox */
+				__('Kept “%1$s” as the posts page. Tick “%2$s” to use Blog instead.', 'abra'),
+				get_the_title($posts),
+				abra_replace_pages_label()
 			));
 		} elseif ($blog['id'] && get_option('show_on_front') === 'page') {
 			update_option('page_for_posts', $blog['id']);
