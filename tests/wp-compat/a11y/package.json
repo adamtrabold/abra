@@ -1,0 +1,1 @@
+{"name":"abra-a11y-tests","private":true,"description":"Abra a11y/runtime checks (see README in run.sh header)","dependencies":{"axe-core":"^4.10.0"}}

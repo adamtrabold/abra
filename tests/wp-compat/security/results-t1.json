@@ -1,0 +1,138 @@
+[
+ [
+  "admin setup nonce scraped",
+  true
+ ],
+ [
+  "admin create_child nonce scraped (dashboard notice)",
+  true
+ ],
+ [
+  "subscriber: GET setup page",
+  403
+ ],
+ [
+  "subscriber: dashboard shows create-child form (nonce leaked to role)",
+  true
+ ],
+ [
+  "subscriber: dashboard shows dismiss link nonce",
+  true
+ ],
+ [
+  "subscriber: POST abra_setup w/ admin nonce",
+  500
+ ],
+ [
+  "subscriber: POST abra_create_child w/ OWN valid nonce",
+  "500 undefined"
+ ],
+ [
+  "subscriber: dismiss (global option) w/ own nonce",
+  "302 abra_child_dismissed=1"
+ ],
+ [
+  "author: GET setup page",
+  403
+ ],
+ [
+  "author: dashboard shows create-child form (nonce leaked to role)",
+  true
+ ],
+ [
+  "author: dashboard shows dismiss link nonce",
+  true
+ ],
+ [
+  "author: POST abra_setup w/ admin nonce",
+  500
+ ],
+ [
+  "author: POST abra_create_child w/ OWN valid nonce",
+  "500 undefined"
+ ],
+ [
+  "author: dismiss (global option) w/ own nonce",
+  "302 abra_child_dismissed=1"
+ ],
+ [
+  "editor: GET setup page",
+  403
+ ],
+ [
+  "editor: dashboard shows create-child form (nonce leaked to role)",
+  true
+ ],
+ [
+  "editor: dashboard shows dismiss link nonce",
+  true
+ ],
+ [
+  "editor: POST abra_setup w/ admin nonce",
+  500
+ ],
+ [
+  "editor: POST abra_create_child w/ OWN valid nonce",
+  "500 undefined"
+ ],
+ [
+  "editor: dismiss (global option) w/ own nonce",
+  "302 abra_child_dismissed=1"
+ ],
+ [
+  "anon: POST abra_setup",
+  "400 "
+ ],
+ [
+  "anon: POST abra_create_child",
+  "400 "
+ ],
+ [
+  "anon: admin_post abra_dismiss_child",
+  400
+ ],
+ [
+  "anon: ajax wp_dismiss_notice",
+  "400 0"
+ ],
+ [
+  "admin: ajax wp_dismiss_notice",
+  "400 0"
+ ],
+ [
+  "admin: abra_setup NO nonce",
+  "403 undefined"
+ ],
+ [
+  "admin: abra_setup BAD nonce",
+  403
+ ],
+ [
+  "admin: abra_create_child NO nonce",
+  403
+ ],
+ [
+  "admin: create_child with setup-action nonce",
+  403
+ ],
+ [
+  "themes dir unchanged by rejected requests",
+  true
+ ],
+ [
+  "admin: GET (not POST) abra_setup w/ valid nonce -> accepted?",
+  "302 http://localhost:8161/wp-admin/index.php?abra_setup=done theme dirs: abra,index.php,ipsum,twentytwentyfive,twentytwentyfour,twentytwentythree"
+ ],
+ [
+  "admin: cross-origin POST no nonce",
+  403
+ ],
+ [
+  "admin: cross-origin POST WITH valid nonce (nonce-only protection; referer not checked for value)",
+  "302 http://localhost:8161/wp-admin/index.php?abra_setup=done"
+ ],
+ [
+  "wp users",
+  "ID,user_login,roles | 1,admin,administrator | 4,author,author | 3,editor,editor | 2,subscriber,subscriber"
+ ]
+]

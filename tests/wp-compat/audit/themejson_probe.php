@@ -13,6 +13,7 @@ $dropped = [];
 $walk = function ($a, $b, $path) use (&$walk, &$dropped) {
 	foreach ($a as $k => $v) {
 		$p = $path === '' ? (string) $k : "$path.$k";
+		if (is_array($b) && !array_key_exists($k, $b) && isset($b['theme']) && is_array($b['theme']) && array_key_exists($k, $b['theme'])) { continue; } // origin-wrapped (e.g. spacingScale.theme.steps)
 		if (!is_array($b) || !array_key_exists($k, $b)) { $dropped[] = $p; continue; }
 		if (is_array($v) && is_array($b[$k]) && $v !== [] ) { $walk($v, $b[$k], $p); }
 		elseif ($v !== $b[$k] && !is_array($v)) { $dropped[] = "$p (value changed: " . json_encode($v) . " -> " . json_encode($b[$k]) . ")"; }
@@ -45,3 +46,8 @@ foreach ($valid_leaves as $k) {
 }
 echo "\n== 4. Abra-set keys: effective merged value\n";
 foreach ($abra_leaves as $k) { $v = $get($k); echo sprintf("  %-45s abra=%s effective=%s\n", $k, json_encode($flat === null ? null : (function ($raw, $k) { $c = $raw['settings']; foreach (explode('.', $k) as $s) { $c = $c[$s] ?? null; } return $c; })($raw, $k)), substr(json_encode($v), 0, 80)); }
+
+echo "\n== 5. default presets still emitted in the real global stylesheet despite default* flags = false\n";
+$css = wp_get_global_stylesheet();
+preg_match_all('/--wp--preset--([a-z-]+?)--[a-z0-9-]+(?=:)/', $css, $mm); echo '  CSS custom properties by preset type: ' . json_encode(array_count_values($mm[1])) . "\n";
+echo '  .has-* preset utility classes: ' . preg_match_all('/\.has-[a-z0-9-]+-(?:color|background-color|border-color|gradient-background|font-size|font-family|text-shadow)\{/', $css) . "\n";
