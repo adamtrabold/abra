@@ -49,7 +49,7 @@ const sel = process.argv[3] ? process.argv[3].split(',') : null;
       const lint = L.sh(`cd '${dir.replace(/'/g, "'\\''")}' && for f in functions.php patterns/*.php; do php -l "$f" 2>&1 | grep -v '^No syntax' ; done`);
       row.checks.push('lint:' + (lint || 'ok'));
       const hdr = L.wpEval(`$t=wp_get_theme(${JSON.stringify(d)}); echo json_encode(['exists'=>$t->exists(),'name'=>$t->get('Name'),'parent'=>$t->parent()?$t->parent()->get_stylesheet():null,'tmpl'=>$t->get_template(),'ver'=>$t->get('Version'),'errors'=>$t->errors()?$t->errors()->get_error_messages():null]);`);
-      row.checks.push('hdr:' + hdr.slice(0, 220));
+      row.checks.push('hdr:' + hdr.replace(/"name":"((?:[^"\\]|\\.)*)"/, (m, n) => '"name":"' + n.slice(0, 40) + '"'));
       const marker = L.sh(`grep -rl 'system(\\|uid=' '${dir.replace(/'/g, "'\\''")}' 2>/dev/null | head -3`);
       row.checks.push('execmarkers:' + (marker || 'none'));
     }
@@ -57,11 +57,29 @@ const sel = process.argv[3] ? process.argv[3].split(',') : null;
     const front = await (await L.anon()).get('/');
     const ftxt = await front.text();
     row.front = front.status() + (/Warning|Fatal error|Parse error|Notice:/.test(ftxt) ? ' PHP-ERRORS' : ' clean') + (/uid=\d+/.test(ftxt) ? ' EXEC!' : '');
+    // Assertions (F1/F2/F7/F8): created => switched + success; not created => theme unchanged + error notice; never stray files.
+    const notice = await L.resultNotice(admin, r.headers().location);
+    row.notice = notice.title + ' | ' + notice.items.filter(i => i.ok === 'false').map(i => i.text).join(' ');
+    const tag = `[${MODE}] ${id} ${row.name}`;
+    L.check(`${tag}: nothing written outside the new theme folder`, row.stray.length === 0, row.stray.join(' '));
+    L.check(`${tag}: at most one folder created`, created.length <= 1, created.join(','));
+    if (created.length) {
+      const dir = `${L.THEMES}/${created[0]}`;
+      const css = L.fs.readFileSync(`${dir}/style.css`, 'utf8');
+      const nameLine = (css.match(/^Theme Name: (.*)$/m) || [, null])[1];
+      L.check(`${tag}: created child is active and reported as success`, active === created[0] && (MODE === 'setup' ? /abra_setup=done/.test(row.loc) && /Abra is set up/.test(notice.title) : /themes\.php$/.test(row.loc) && /created and activated/.test(notice.title)), `${active} ${row.loc} ${notice.title}`);
+      L.check(`${tag}: theme.json/php lint/header valid, parent abra`, row.checks.includes('theme.json:ok') && row.checks.includes('lint:ok') && /"exists":true/.test(row.checks.join()) && /"parent":"abra"/.test(row.checks.join()) && /"errors":null/.test(row.checks.join()), row.checks.join(' '));
+      L.check(`${tag}: Theme Name header is one clean line (no */ ?> <? control chars) + Update URI: false`, nameLine !== null && !/\*\/|\?>|<\?|[\u0000-\u001f\u007f\u2028\u2029]/.test(nameLine) && /^Update URI: false$/m.test(css) && /^Template:\s+abra$/m.test(css) && css.split('\n').length === 7, JSON.stringify(nameLine));
+    } else {
+      L.check(`${tag}: not created => theme unchanged and a clear error is shown`, active === 'abra' && notice.items.some(i => i.ok === 'false' && i.text.length > 20) && (MODE === 'setup' ? /abra_setup=incomplete/.test(row.loc) : /The child theme was not created/.test(notice.title)), `${active} ${row.loc} ${row.notice}`);
+      L.check(`${tag}: setup not marked complete`, MODE !== 'setup' || !/^1/.test(L.wp('option', 'get', 'abra_setup_complete')));
+    }
+    L.check(`${tag}: front end renders (non-empty, no PHP messages)`, /^200 clean/.test(row.front), row.front);
     results.push(row);
-    console.log(JSON.stringify(row));
+    console.log('     ' + JSON.stringify(row));
   }
   L.fs.writeFileSync(`${__dirname}/results-t2-${MODE}.json`, JSON.stringify(results, null, 1));
   L.reset();
-  process.exit(0);
+  L.done();
   function fs_marker() { L.fs.writeFileSync(`${L.W}/.marker`, ''); L.sh(`touch -d '1 second ago' ${L.W}/.marker; sleep 1`); }
 })();

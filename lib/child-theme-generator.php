@@ -135,8 +135,8 @@ function abra_create_and_activate_child(string $raw_name): array|WP_Error
 		return new WP_Error('abra_child_active', __('A child theme is already active.', 'abra'));
 	}
 
-	$name = abra_sanitize_child_name($raw_name);
-	$slug = sanitize_title($name);
+	$name      = abra_sanitize_child_name($raw_name);
+	$slug      = sanitize_title($name);
 	$generated = abra_generate_child($slug, $name);
 	if (is_wp_error($generated)) {
 		return $generated;
@@ -161,8 +161,11 @@ function abra_create_and_activate_child(string $raw_name): array|WP_Error
 	}
 
 	if (is_multisite()) {
-		// Allow the new theme on this site; it is not network-enabled.
-		WP_Theme::site_enable_theme($slug);
+		// Allow the new theme on this site only (as Network Admin → Sites →
+		// Themes does); it is not network-enabled.
+		$allowed        = (array) get_option('allowedthemes', []);
+		$allowed[$slug] = true;
+		update_option('allowedthemes', $allowed, false);
 	}
 
 	switch_theme($slug);
@@ -326,7 +329,7 @@ function abra_write_child_files(WP_Filesystem_Base $fs, string $parent_dir, stri
 {
 	$fail = fn (string $path): WP_Error => new WP_Error('abra_child_write', sprintf(
 		/* translators: %s: file path inside the child theme */
-		__('Could not write %s in the child theme folder, so the child theme was not created.', 'abra'),
+		__('Could not create %s in the child theme folder, so the child theme was not created.', 'abra'),
 		$path
 	));
 
@@ -456,7 +459,10 @@ function abra_copy_site_editor_data(string $from, string $to): array|WP_Error
 
 	$counts  = ['wp_template' => 0, 'wp_template_part' => 0, 'wp_global_styles' => 0, 'custom_css' => 0, 'existing' => 0, 'custom_css_post_id' => 0];
 	$created = [];
-	$by_theme = fn (string $type, string $theme, array $extra = []): array => get_posts(array_merge([
+	// Nothing can be tagged with a theme that has no wp_theme term yet. Use
+	// post_name__in, not "name": a "name" query is treated as a singular
+	// query and WP_Query then ignores the tax_query.
+	$by_theme = fn (string $type, string $theme, array $extra = []): array => !term_exists($theme, 'wp_theme') ? [] : get_posts(array_merge([
 		'post_type'        => $type,
 		'post_status'      => ['publish', 'draft', 'pending', 'private', 'future'],
 		'numberposts'      => -1,
@@ -482,7 +488,7 @@ function abra_copy_site_editor_data(string $from, string $to): array|WP_Error
 
 		$existing = $is_styles
 			? $by_theme('wp_global_styles', $to, ['numberposts' => 1, 'fields' => 'ids'])
-			: $by_theme($post->post_type, $to, ['numberposts' => 1, 'fields' => 'ids', 'name' => $post->post_name]);
+			: $by_theme($post->post_type, $to, ['numberposts' => 1, 'fields' => 'ids', 'post_name__in' => [$post->post_name]]);
 		if ($existing) {
 			$counts['existing']++;
 			continue;

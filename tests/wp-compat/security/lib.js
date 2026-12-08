@@ -33,5 +33,19 @@ function reset(keep = ['abra', 'index.php', 'twentytwentyfive', 'twentytwentyfou
   for (const d of fs.readdirSync(THEMES)) if (!keep.includes(d)) fs.rmSync(`${THEMES}/${d}`, { recursive: true, force: true });
   wp('option', 'delete', 'abra_setup_complete'); wp('option', 'delete', 'abra_child_dismissed');
 }
+// Assertion output: "PASS|FAIL <name> [detail]"; failures are counted and set the exit code via done().
+let failures = 0;
+function check(name, cond, detail = '') { if (!cond) failures++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? '  [' + String(detail).slice(0, 300) + ']' : ''}`); return cond; }
+function done() { console.log(failures ? `== ${failures} FAILED` : '== all passed'); process.exit(failures ? 1 : 0); }
+// Follow a handler redirect with the same (logged-in) context and return the Abra result notice: {title, items:[{ok,text}]}.
+async function resultNotice(ctx, location) {
+  if (!location) return { title: null, items: [] };
+  const t = await (await ctx.get(location.replace(B, ''))).text();
+  const n = t.match(/<div class="notice [^"]*" id="abra-result-notice">([\s\S]*?)<\/div>/);
+  if (!n) return { title: null, items: [] };
+  const strip = h => h.replace(/<[^>]+>/g, ' ').replace(/&#8220;|&#8221;/g, '"').replace(/&#8217;/g, "'").replace(/\s+/g, ' ').trim();
+  const items = [...n[1].matchAll(/<li data-abra-ok="(\w+)">([\s\S]*?)<\/li>/g)].map(m => ({ ok: m[1], text: strip(m[2]) }));
+  return { title: strip((n[1].match(/<strong>([\s\S]*?)<\/strong>/) || [, ''])[1]), items };
+}
 function sh(cmd) { return spawnSync('bash', ['-c', cmd], { encoding: 'utf8' }).stdout.trim(); }
-module.exports = { B, W, WP, THEMES, wp, wpEval, login, anon, scrape, themeDirs, reset, sh, fs, spawnSync, execFileSync };
+module.exports = { check, done, resultNotice, B, W, WP, THEMES, wp, wpEval, login, anon, scrape, themeDirs, reset, sh, fs, spawnSync, execFileSync };

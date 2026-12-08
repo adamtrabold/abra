@@ -1,4 +1,4 @@
-// T6: multisite. A site administrator (manage_options + switch_themes, but NOT install_themes/edit_themes) writes a theme
+// T6: multisite (original manual probe; the assertions now live in tests/wp-compat/upgrade/multisite.sh). A site administrator (manage_options + switch_themes, but NOT install_themes/edit_themes) writes a theme
 // directory into the network-wide wp-content/themes via both handlers. Needs a multisite fixture (see SECURITY-FINDINGS.md).
 // Env: B=http://localhost:8162 W=<w2 workdir>
 const L = require('./lib');

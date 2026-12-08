@@ -1,15 +1,21 @@
 #!/usr/bin/env bash
-# Runs the single-site security tests against a fresh WP 7.2 fixture. Multisite (t6) needs a manual multisite fixture, see SECURITY-FINDINGS.md.
-# usage: run-all.sh <workdir> [port]
+# Runs the single-site security tests against a fresh WP 7.2 fixture; prints PASS/FAIL lines (raw rows are indented).
+# Multisite: tests/wp-compat/upgrade/multisite.sh asserts the F3 multisite cases (t6 is the original manual probe).
+# usage: run-all.sh <workdir> [port] [wp-version=7.2]
 set -euo pipefail
 D="$(cd "$(dirname "$0")" && pwd)"; W="${1:?workdir}"; P="${2:-8161}"
-"$D/../site.sh" start 7.2 "$P" "$W"
+"$D/../site.sh" start "${3:-7.2}" "$P" "$W"
 php "$W/wp-cli.phar" --allow-root --path="$W/wordpress" user create subscriber s@example.com --role=subscriber --user_pass=subscriber >/dev/null
 php "$W/wp-cli.phar" --allow-root --path="$W/wordpress" user create editor e@example.com --role=editor --user_pass=editor >/dev/null
 php "$W/wp-cli.phar" --allow-root --path="$W/wordpress" user create author a@example.com --role=author --user_pass=author >/dev/null
 export B="http://localhost:$P" W
 cd "$D"
-for t in t1-access t3-combos t4-visibility t5-failure t5b-after-failure t7-consent; do echo "##### $t"; node $t.js; done
-echo "##### t2 setup"; node t2-names.js setup | node summarize.js
-echo "##### t2 child"; node t2-names.js child | node summarize.js
+export NODE_PATH=${NODE_PATH:-/usr/local/lib/node_modules_global}
+FAILED=()
+for t in t1-access t3-combos t4-visibility t5-failure t5b-after-failure t7-consent "t2-names setup" "t2-names child"; do
+	read -r script mode <<<"$t"; echo "##### $t"
+	node "$script.js" $mode >"$W/out-$script$mode.txt" 2>&1 || FAILED+=("$t")
+	grep -v '^     ' "$W/out-$script$mode.txt" || true
+done
 "$D/../site.sh" stop "$W"
+[ ${#FAILED[@]} -eq 0 ] && echo "##### ALL PASSED" || { echo "##### FAILED: ${FAILED[*]}"; exit 1; }
