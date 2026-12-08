@@ -101,4 +101,4 @@ const { chromium } = require("playwright"); (async () => { const [base]=process.
  await p.goto(base+"/wp-admin/index.php"); console.log(/Set up your project/.test(await p.content()), !!(await p.$("#abra-child-notice"))); await b.close(); })();' "$B" 2>&1 | grep -v TUNNEL)
 [ "$o" = "true true" ] && res PASS "H4 dashboard shows the setup prompt and child-theme notice again" || res BUG "H4 dashboard prompts: $o"
 ev 'update_option("abra_setup_complete",true); delete_transient("abra_setup_needed");' >/dev/null
-grep -ci 'PHP \(Notice\|Warning\|Deprecated\|Fatal\)' "$WD/server.log" | xargs -I{} printf '     php-notices-in-server.log=%s\n' {}
+grep -ci 'PHP \(Notice\|Warning\|Deprecated\|Fatal\)' "$WD/server.log" | xargs -I{} printf '     php-notices-in-server.log=%s\n' {}; true

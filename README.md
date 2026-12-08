@@ -110,7 +110,7 @@ Open the theme in Claude Code and the slash commands appear automatically. Child
 
 ## Content design via ACF
 
-[Advanced Custom Fields](https://www.advancedcustomfields.com/) is a WordPress plugin that makes it easy to customize the content of your site — things like a hero image, a testimonial, or a team member card. You can install ACF directly from the Abra setup wizard when you first activate the theme.
+[Advanced Custom Fields](https://www.advancedcustomfields.com/) is a WordPress plugin that makes it easy to customize the content of your site — things like a hero image, a testimonial, or a team member card. You can install ACF directly from the Abra setup wizard when you first activate the theme. Free ACF adds fields; building custom ACF blocks needs ACF PRO.
 
 ---
 

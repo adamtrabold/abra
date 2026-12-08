@@ -1,5 +1,8 @@
 # Abra security / robustness review (WordPress 7.2, fixture on SQLite, php -S)
 
+> **Status update:** findings F1–F10 below were reproduced against the original code and have since been fixed in `lib/setup.php` and `lib/child-theme-generator.php`; the `t*.js` suites now assert the fixed behaviour (see `run-all.sh`). The table is kept as the record of what was found.
+
+
 Scope: `functions.php`, `lib/setup.php`, `lib/child-theme-generator.php`, `lib/js/dismiss-notice.js`, `patterns/example-hero.php`, `index.php`.
 Method: line-by-line review + runtime tests (Playwright APIRequestContext + wp-cli) against `site.sh start 7.2`; PHPCS 3 + WPCS 3.
 Re-run: `tests/wp-compat/security/run-all.sh <workdir> [port]`. Raw outputs: `results-*.txt|json`. Test files: `lib.js`, `t1`..`t7`, `summarize.js`.

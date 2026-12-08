@@ -108,7 +108,7 @@ Once intent is clear, use this decision table:
 | Appears on every page in the same structural position | Template part |
 | Defines full page layout for a content type | Template |
 | Reusable editorial unit, placed by content editors | Block pattern |
-| Custom behavior or ACF field data | Custom ACF block |
+| Custom behavior or ACF field data | Custom ACF block (needs ACF PRO; free ACF adds fields only) |
 | Core WP block needing styling | Configure in child theme.json + blocks.css |
 | Visual override only | styles.blocks in child theme.json or blocks.css |
 
