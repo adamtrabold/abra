@@ -1,0 +1,1 @@
+{"_doc": "Accepted bucket-B leaks. Each entry: {selector (substring), property (* or name), source (substring), kind, reason}. All given fields must match.", "allow": []}

@@ -1,0 +1,22 @@
+[
+ {
+  "id": "long300",
+  "name": "\"LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL",
+  "http": 302,
+  "loc": "/wp-admin/index.php?abra_setup=done",
+  "msg": "",
+  "created": [
+   "llllllllllllllllllllllllllllllllllllllll"
+  ],
+  "active": "llllllllllllllllllllllllllllllllllllllll",
+  "stray": "./wordpress/wp-content/themes\n./wordpress/wp-content/themes/llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll\n./wordpress/wp-content/themes/llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll/patterns\n./wordpress/wp-content/themes/llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll/acf-json\n./wordpress/wp-content/themes/llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll/templates",
+  "checks": [
+   "theme.json:ok",
+   "lint:ok",
+   "hdr:{\"exists\":true,\"name\":\"LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL",
+   "execmarkers:none"
+  ],
+  "nfiles": 15,
+  "front": "200 clean"
+ }
+]

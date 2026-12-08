@@ -247,6 +247,10 @@ function diffPair(a, b, ma, mb, dir) {
 			bbox: bs.length ? { x0: Math.min(...bs.map(x => x.x0)), y0: bs[0].y0, x1: Math.max(...bs.map(x => x.x1)), y1: bs[bs.length - 1].y1 } : null,
 			bands: bs.slice(0, 12), nBands: bs.length, note: sa.note || sb.note || undefined,
 		};
+		// Classification (Abra's job is to neutralise WP CSS, so a cross-version diff in PAGE CONTENT is an Abra finding):
+		//   chrome       = only the logged-in admin toolbar changed (top 46px of an @admin shot) - not page content
+		//   abra-leak    = anything else: WP CSS is still affecting the page. See neutrality.mjs for the offending rules.
+		r.classification = !n ? 'identical' : (sa.id.endsWith('@admin') && r.bbox && r.bbox.y1 <= 46) ? 'chrome' : 'abra-failed-to-neutralise-wp-css';
 		if (n) {
 			// blend: faded page + diff overlay is pixelmatch's own output
 			const f = `${sa.key}.png`; fs.writeFileSync(path.join(dir, 'diff', f), PNG.sync.write(d));
@@ -315,16 +319,16 @@ function causeFor(a, b, results) {
 
 // ---------- report ----------
 function report(allPairs) {
-	const L = [`# Abra visual regression report`, ``, `Threshold: ${THRESH}% changed pixels per page/viewport (pixelmatch colour threshold ${PM}). Base ${BASE}.`, ``];
+	const L = [`# Abra visual regression report`, ``, `Classification: \`chrome\` = logged-in admin toolbar only (not page content); \`abra-failed-to-neutralise-wp-css\` = WP CSS still changes the rendered page between versions (a finding against Abra). Rule-level attribution: neutrality.mjs.`, ``, `Threshold: ${THRESH}% changed pixels per page/viewport (pixelmatch colour threshold ${PM}). Base ${BASE}.`, ``];
 	for (const p of allPairs) {
 		const rs = p.results; const changed = rs.filter(r => r.changedPixels);
 		L.push(`## ${p.a} vs ${p.b}`, ``, `${rs.length} shots compared, ${changed.length} with non-zero diff, ${p.failures.length} over threshold.`, ``);
 		if (changed.length) {
-			L.push(`| page | state | viewport | changed % | px | size A -> B | bbox (x0,y0,x1,y1) | bands | diff |`, `|---|---|---|---|---|---|---|---|---|`);
+			L.push(`| page | state | viewport | classification | changed % | px | size A -> B | bbox (x0,y0,x1,y1) | bands | diff |`, `|---|---|---|---|---|---|---|---|---|---|`);
 			for (const r of changed.sort((x, y) => y.pct - x.pct)) {
 				const bb = r.bbox ? `${r.bbox.x0},${r.bbox.y0},${r.bbox.x1},${r.bbox.y1}` : '';
 				const bands = r.bands.slice(0, 3).map(b => `y${b.y0}-${b.y1}`).join(' ') + (r.nBands > 3 ? ` (+${r.nBands - 3})` : '');
-				L.push(`| ${r.id} | ${r.state || '-'} | ${r.viewport} | ${r.pct}${r.pct > THRESH ? ' **FAIL**' : ''} | ${r.changedPixels} | ${r.sizeA.join('x')} -> ${r.sizeB.join('x')} | ${bb} | ${bands} | [![](${p.name}/${r.thumb})](${p.name}/${r.diff}) |`);
+				L.push(`| ${r.id} | ${r.state || '-'} | ${r.viewport} | ${r.classification} | ${r.pct}${r.pct > THRESH && r.classification !== 'chrome' ? ' **FAIL**' : ''} | ${r.changedPixels} | ${r.sizeA.join('x')} -> ${r.sizeB.join('x')} | ${bb} | ${bands} | [![](${p.name}/${r.thumb})](${p.name}/${r.diff}) |`);
 			}
 			L.push(``);
 		}
@@ -359,7 +363,7 @@ function report(allPairs) {
 		const name = `${a}__vs__${b}`; const dir = path.join(OUT, name);
 		fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
 		const results = diffPair(a, b, caps[a], caps[b], dir);
-		const failures = results.filter(r => r.error || r.pct > THRESH || r.statusA !== r.statusB).map(r => r.key);
+		const failures = results.filter(r => r.error || (r.pct > THRESH && r.classification !== 'chrome') || r.statusA !== r.statusB).map(r => r.key);
 		const cause = causeFor(a, b, results);
 		const maxPct = Math.max(0, ...results.map(r => r.pct || 0));
 		all.push({ name, a, b, threshold: THRESH, maxPct, failures, results, cause });

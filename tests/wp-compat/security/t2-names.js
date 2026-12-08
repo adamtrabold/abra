@@ -34,7 +34,7 @@ const sel = process.argv[3] ? process.argv[3].split(',') : null;
     const msg = (body.replace(/\s+/g, ' ').match(/<p>(.*?)<\/p>/) || [])[1] || '';
     const created = L.themeDirs().filter(d => !before.has(d));
     // anything written outside wp-content/themes/<created>/ ?
-    const stray = L.sh(`cd ${L.W} && find . -newer ${L.W}/.marker -not -path './wordpress/wp-content/database*' -not -path './wordpress/wp-content/themes/abra/*' ${created.map(c => `-not -path './wordpress/wp-content/themes/${c.replace(/'/g, "'\\''")}*'`).join(' ')} -not -name '*.sqlite*' -not -name .marker -not -name 'server.log' -not -path './wordpress/wp-content/uploads*' -not -path './wordpress/wp-content/cache*' -not -path './wordpress/wp-content/upgrade*' -not -path './wordpress/wp-content/themes' -not -path './wordpress/wp-content' -not -path './wordpress' -not -path . -type f -o -newer ${L.W}/.marker -type d -not -path './wordpress/wp-content/database*' 2>/dev/null | head -5`);
+    const stray = L.sh(`cd ${L.W} && find . -newer ${L.W}/.marker \\( -type f -o -type l \\) 2>/dev/null`).split('\n').filter(p => p && !/\/database\/|\.sqlite|server\.log|\.marker|wp-content\/(uploads|cache|upgrade)|wp-content\/themes\/abra\//.test(p) && !created.some(c => p.startsWith('./wordpress/wp-content/themes/' + c + '/'))).slice(0, 5);
     const active = L.wp('option', 'get', 'stylesheet');
     const row = { id, name: JSON.stringify(name).slice(0, 50), http: r.status(), loc: (r.headers().location || '').replace(L.B, ''), msg: msg.slice(0, 90), created: created.map(c => c.slice(0, 40)), active: active.slice(0, 40), stray };
     // validate each created dir

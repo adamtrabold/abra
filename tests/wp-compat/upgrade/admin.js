@@ -22,6 +22,11 @@ const { chromium } = require('playwright');
     const resp = await Promise.all([p.waitForNavigation(), p.click('button.button-large')]);
     console.log('after setup url:', p.url(), 'status', resp[0] && resp[0].status());
     const html = await p.content(); if (notice(html).length) console.log('NOTICES', notice(html)); if (/Unauthorized|critical error/.test(html)) console.log('ERROR PAGE', html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').slice(0,300));
+  } else if (cmd === 'activate') {
+    // real admin flow: themes.php?action=activate&stylesheet=<arg>&_wpnonce=... then follow redirect
+    await p.goto(base + '/wp-admin/themes.php');
+    const href = await p.evaluate(s => { const a=[...document.querySelectorAll('a')].find(a=>a.href.includes('action=activate')&&a.href.includes('stylesheet='+s+'&')); return a&&a.href; }, arg);
+    if (!href) { console.log('no activate link for', arg); } else { const r = await p.goto(href); console.log('activated ->', p.url(), r.status(), notice(await p.content())); }
   } else if (cmd === 'get') {
     const r = await p.goto(base + arg); const html = await p.content();
     console.log(r.status(), arg, 'notices:', JSON.stringify(notice(html)));
