@@ -95,6 +95,8 @@
             "textAlign": true,
             "textColumns": false,
             "textDecoration": false,
+            "textShadow": false,
+            "defaultTextShadowPresets": false,
             "textTransform": false,
             "writingMode": false,
             "fontSizes": [],
