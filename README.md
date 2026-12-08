@@ -30,7 +30,7 @@ From there, Abra walks you through a one-time setup to configure your pages, ins
 
 ## Starting a project
 
-Once Abra is activated, you'll see the following minimal set of Patterns and Templates to get started. Duplicate any pattern file to create a new one — it registers automatically.
+Once Abra is activated, you'll see the following minimal set of Patterns and Templates to get started. Duplicate a pattern file and give it a new `Slug` in its header to create a new one — it registers automatically.
 
 | | Name | Description |
 |---|---|---|
@@ -40,27 +40,30 @@ Once Abra is activated, you'll see the following minimal set of Patterns and Tem
 | Template | `page.html` | Static page |
 | Template | `archive.html` | Category, tag, and date archives |
 | Template | `404.html` | Not found |
-| Template | `design-system.html` | `/abra-design-system` reference page — HTML elements at browser defaults |
+| Template | `search.html` | Search results |
+| Template | `design-system.html` | Used by the private `/abra-design-system` page the setup creates — HTML elements at browser defaults. Not offered in the template picker |
 | Part | `header.html` | Shared header |
 | Part | `footer.html` | Shared footer |
 
 You can build directly in Abra, or create a child theme for your project to keep your work separate from future Abra updates.
 
-If a child theme is not active, Abra shows a notice to create one in a single click on your dashboard and Appearance page. Type your project name, hit **Create Child Theme** — Abra generates a ready-to-edit theme and activates it automatically.
+If a child theme is not active, Abra offers to create one: on its setup page, and after setup in a notice on the Dashboard and Themes screens. Type your project name, hit **Create Child Theme** — Abra generates a ready-to-edit theme and activates it automatically. Changes you made in the Site Editor (templates, template parts, Global Styles, Additional CSS) are copied to the child, so the site looks the same after the switch.
 
-The child theme automatically gets its own set of files copied over for easy overwriting:
+The child theme gets these files:
 
 | | What |
 |---|---|
 | `style.css` | Theme header pointing back to Abra as the parent |
-| `theme.json` | Minimal empty config — add your tokens here |
-| `theme-json-reference.json` | Copy-pasteable reference of every WordPress `theme.json` setting |
-| `functions.php` | ACF JSON sync and CSS auto-enqueue wired up |
+| `theme.json` | Empty settings (`"settings": {}`): everything comes from Abra until you add your tokens here |
+| `theme-json-reference.json` | A copy of the settings Abra sets, with Abra's values, to copy from (WordPress doesn't read it) |
+| `functions.php` | ACF JSON sync, ACF PRO block registration (`blocks/*/block.json`), and loading of the child's CSS on the front end and in the editor |
+| `assets/css/global.css`, `assets/css/blocks.css` | Empty apart from a comment, for your site-wide and per-block CSS. They load after Abra's CSS and before Global Styles, on the front end and in the editor |
 | `CLAUDE.md` / `DESIGN.md` | Context stubs scoped to the child project |
 | `acf-json/` | Empty directory for ACF field group sync |
-| `/templates/` | All templates except `design-system.html` (parent dev tool) |
-| `/parts/` | All template parts |
-| `/patterns/` | All patterns — `abra/` namespace rewritten to your project slug |
+| `/templates/` | Copies of all templates except `design-system.html` (parent dev tool) |
+| `/parts/` | Copies of all template parts |
+
+Templates and parts are copies, so later fixes to Abra's templates don't reach the child (the child's `DESIGN.md` says how to take one). Patterns are not copied: the child inherits Abra's.
 
 ---
 
@@ -87,9 +90,9 @@ Since you can edit your site's theme in code or in the WordPress admin, Design t
 .card { border-radius: var(--wp--custom--border-radius--md); }
 ```
 
-Your child theme's `theme-json-reference.json` has a full menu of every available `settings` option — simply copy what you need and fill in values (or have an agent do it).
+Abra ships no tokens of either kind: nothing exists until you add it. Your child theme's `theme-json-reference.json` is a copy of the `settings` Abra sets, with Abra's values — copy a section into the child's `theme.json` and change what you need (or have an agent do it). For every option WordPress supports, see the [theme.json schema](https://schemas.wp.org/wp/7.2/theme.json).
 
-Visit `/abra-design-system` on your site (logged in) to see HTML elements in their reset state.
+If you let the setup page create it, visit `/abra-design-system` on your site (it is private, so log in first) to see HTML elements in their reset state.
 
 
 > **Note:** Style changes made in the WordPress Appearance panel (Site Editor) are saved to the database, not to `theme.json`. They won't carry between environments unless the database travels with the files. Push your database when making changes via the WordPress Admin Editor, or use a plugin like [Create Block Theme](https://wordpress.org/plugins/create-block-theme/) to write Appearance panel changes back to a file that can be pushed.
@@ -102,9 +105,22 @@ Abra ships with a context layer for AI coding assistants:
 
 - `CLAUDE.md` — maps the theme's file structure and documents the most common FSE failure modes
 - `DESIGN.md` — explains the token architecture and how to translate Figma decisions to WordPress constructs
-- `/abra-build` and `/abra-review` — Claude Code slash commands for building WP constructs and auditing FSE compliance
+- `/abra-build` and `/abra-review` — Claude Code slash commands for building WP constructs and auditing FSE compliance, in `_dev/claude/commands/`
 
-Open the theme in Claude Code and the slash commands appear automatically. Child themes generated by Abra get their own `CLAUDE.md` and `DESIGN.md` stubs scoped to the child.
+The slash commands don't load from `_dev/`. Claude Code reads commands from `.claude/commands/` in the folder you open it in, so copy them there (from the theme folder, or into the child theme if you work there):
+
+```bash
+mkdir -p .claude/commands
+cp _dev/claude/commands/*.md .claude/commands/
+```
+
+`_dev/` is only in the git repository, not in the theme zip. Child themes generated by Abra get their own `CLAUDE.md` and `DESIGN.md`, scoped to the child.
+
+---
+
+## Tests
+
+`tests/wp-compat/` checks Abra against real WordPress installs: that the canvas stays blank (no WordPress CSS beyond what `DESIGN.md` lists as kept), that edits made in the admin show on the front end and in the editor, the child theme generator, the theme.json schema and more. [`tests/wp-compat/README.md`](tests/wp-compat/README.md) lists each suite, its command and what it needs.
 
 ---
 
