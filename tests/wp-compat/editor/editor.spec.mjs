@@ -311,10 +311,10 @@ const flat = (tabs) => Object.values(tabs).flatMap((t) => [...t.heads, ...t.labe
 			await fe.goto(`${BASE}/?page_id=${ksf.id}&preview=true`);
 			const fr = await fe.evaluate(collect, { scope: '.wp-block-post-content', sels: SEL, props: PROPS });
 			const ua = await ctx.newPage();
-			await ua.setContent('<!doctype html><html><body>' + ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'ul', 'ol', 'li', 'blockquote', 'table', 'th', 'td', 'figcaption', 'a', 'pre', 'code', 'hr', 'div', 'details', 'summary', 'strong', 'em', 'sub', 'sup'].map((t) => ['hr', 'li'].includes(t) ? (t === 'hr' ? '<hr>' : '<ul><li>x</li></ul>') : ['th', 'td'].includes(t) ? `<table><tr><${t}>x</${t}></tr></table>` : t === 'summary' ? '<details><summary>x</summary></details>' : `<${t}>x</${t}>`).join('') + '</body></html>');
+			await ua.setContent('<!doctype html><html><body>' + ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'ul', 'ol', 'li', 'blockquote', 'table', 'th', 'td', 'figcaption', 'a', 'pre', 'code', 'hr', 'div', 'details', 'summary', 'strong', 'em', 'sub', 'sup', 'cite', 'figure', 'span'].map((t) => ['hr', 'li'].includes(t) ? (t === 'hr' ? '<hr>' : '<ul><li>x</li></ul>') : ['th', 'td'].includes(t) ? `<table><tr><${t}>x</${t}></tr></table>` : t === 'summary' ? '<details><summary>x</summary></details>' : `<${t}>x</${t}>`).join('') + '</body></html>');
 			const tagOf = (s) => { const last = s.split(' ').pop(); const m = last.match(/^[a-z][a-z0-9]*/); return m ? m[0] : /button__link/.test(s) ? 'a' : /pullquote|figure/.test(s) ? 'div' : /details summary/.test(s) ? 'summary' : /details/.test(s) ? 'details' : 'div'; };
 			const uaTags = [...new Set(SEL.map(tagOf))];
-			const uaCs = await ua.evaluate(({ tags, props }) => Object.fromEntries(tags.map((t) => { const el = document.querySelector(t === 'li' ? 'li' : t); const c = getComputedStyle(el); return [t, Object.fromEntries(props.map((p) => [p, c[p]]))]; })), { tags: uaTags, props: PROPS });
+			const uaCs = await ua.evaluate(({ tags, props }) => Object.fromEntries(tags.map((t) => { const el = document.querySelector(t); if (!el) return [t, null]; const c = getComputedStyle(el); return [t, Object.fromEntries(props.map((p) => [p, c[p]]))]; })), { tags: uaTags, props: PROPS });
 			await ua.close(); await fe.close();
 			if (!ed || !fr) { rec('H.canvas', 'Editor canvas vs front end computed styles', 'SKIP', `editor=${!!ed} front=${!!fr}`, 'infra'); }
 			else {
@@ -323,7 +323,7 @@ const flat = (tabs) => Object.values(tabs).flatMap((t) => [...t.heads, ...t.labe
 				for (const s of SEL) {
 					if (!ed[s] || !fr[s]) continue;
 					for (const p of PROPS) if (ed[s][p] !== fr[s][p]) edVsFront.push({ sel: s, prop: p, editor: ed[s][p], front: fr[s][p] });
-					const u = uaCs[tagOf(s)];
+					const u = uaCs[tagOf(s)] || null;
 					for (const p of VISUAL) { if (u && ed[s][p] !== u[p]) edVsUA.push({ sel: s, prop: p, editor: ed[s][p], ua: u[p] }); if (u && fr[s][p] !== u[p]) frVsUA.push({ sel: s, prop: p, front: fr[s][p], ua: u[p] }); }
 				}
 				extra.canvasDiff = { missing, edVsFront, edVsUA, frVsUA };
