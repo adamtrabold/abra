@@ -46,11 +46,14 @@ abra_check(
 	wp_get_global_settings(['blocks', 'core/image', 'lightbox', 'allowEditing']) === false,
 	var_export(wp_get_global_settings(['blocks', 'core/image', 'lightbox', 'allowEditing']), true)
 );
-abra_check(
-	'Button block width control off',
-	wp_get_global_settings(['blocks', 'core/button', 'dimensions', 'width']) === false,
-	var_export(wp_get_global_settings(['blocks', 'core/button', 'dimensions', 'width']), true)
-);
+// Button's dimensions.width setting exists from WordPress 7.0; 6.x has none, so there is nothing to switch off.
+if (version_compare($GLOBALS['wp_version'], '7.0-alpha', '>=')) {
+	abra_check(
+		'Button block width control off',
+		wp_get_global_settings(['blocks', 'core/button', 'dimensions', 'width']) === false,
+		var_export(wp_get_global_settings(['blocks', 'core/button', 'dimensions', 'width']), true)
+	);
+}
 
 // Settings that only exist in newer WordPress versions (older ones ignore the keys).
 $abra_versioned = [

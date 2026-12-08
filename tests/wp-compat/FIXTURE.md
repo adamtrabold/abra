@@ -1,13 +1,18 @@
 # Abra WP-compat fixture site
 
 ```
-tests/wp-compat/site.sh start <wp-version> <port> <workdir>   # e.g. start 7.2 8101 /tmp/x/fixture72
+tests/wp-compat/site.sh start [--no-seed] <wp-version> <port> <workdir>   # e.g. start 7.2 8100 /tmp/x/fixture72
+tests/wp-compat/site.sh serve <port> <workdir>                             # restart php -S on an existing install
 tests/wp-compat/site.sh stop <workdir>
 ```
 
-`start` wipes `<workdir>`, installs WordPress (SQLite, `php -S`), copies in and activates the theme, runs
-`seed.php`, and returns when the site answers (about 7 s). The PID is in `<workdir>/server.pid`; logs are
-`install.log`, `seed.log`, `server.log`. Base URL is `http://localhost:<port>/`.
+`start` wipes `<workdir>`, installs WordPress (SQLite, `php -S`), copies in and activates the theme (without what
+`.gitattributes` export-ignores, so the site gets what the theme zip ships), runs `seed.php`, and returns when the
+site answers (about 7 s; downloads are cached in `~/.cache/abra-wp-compat`, see `lib.sh`). `--no-seed` skips
+`seed.php`: a plain install with the setup prompt still pending, used by `run.sh`, `schema.sh`, `audit/fresh.sh` and
+the editor suite's setup test. `PHP_CLI_SERVER_WORKERS=4` gives `php -S` parallel workers (the editors need them).
+The PID is in `<workdir>/server.pid`; logs are `install.log`, `seed.log`, `server.log`. Base URL is
+`http://localhost:<port>/`. Which suite uses which port: README.md.
 
 ## Credentials
 

@@ -5,8 +5,8 @@
 //
 // For every element on every fixture page (+ a scratch page of extra blocks, + the logged-in design-system page) it
 //   1. dumps computed styles of the live page,
-//   2. disables every stylesheet except Abra's baseline (style.css, global.css and Abra's inline baseline from
-//      functions.php; NOT blocks.css: its overrides must reproduce this reference, so it is checked like core's sheets)
+//   2. disables every stylesheet except Abra's baseline (style.css, global.css and Abra's inline CSS on abra-style from
+//      functions.php section 5, the admin-bar custom property; NOT blocks.css: its overrides must reproduce this reference, so it is checked like core's sheets)
 //      and removes style="" attributes -> the REFERENCE (browser UA sheet + global.css),
 //   3. diffs the two per element/property, and attributes each diff to the winning rule via CDP CSS.getMatchedStylesForNode
 //      (file + selector). A diff only counts if a matched rule (or inline style) declares that property on that element itself;
